@@ -62,9 +62,19 @@ function ciAltura(a,k,perigo){
   k.left=alvo<a.x-8;k.right=alvo>a.x+8;k.hit=false;
   if(Math.abs(alvo-a.x)<34&&(!a.air||a.vy>0&&a.y>o.y-6))k.jump=!a.prevJump;
 }
+/* segurando um pedaço ou o adversário: joga na serra quando ela está ao alcance; se demorar, joga assim mesmo */
+function ciJoga(a){
+  const o=V.f[1-a.i],k={left:false,right:false,jump:false,duck:false,hit:false,block:false},[x,y]=ciPonto(V.cir.d+CI_VEL*16),d=x-a.x;
+  if(a.air)return k;
+  if(Math.abs(d)<170&&Math.abs(d)>30&&a.segura>12){a.c.face=Math.sign(d);a.target={x,y};a.aim=Math.atan2(y-duShoulder(a),d);k.toss=!a.prevToss}
+  else if(a.segura>150)dsLivra(a,k);
+  else if(a.leva){k.left=d<-60;k.right=d>60} /* leva para o lado de onde a serra vem */
+  else{const f=Math.sign(a.x-o.x)||1;k.left=f<0&&a.x>DS_X0+60;k.right=f>0&&a.x<DS_X1-60} /* com o pedaço, se afasta do dono */
+  return k;
+}
 /* computador: luta normal e, se a serra vai passar por ele, pula por cima (ou sai de lado) */
 function ciThink(a){
-  const k={...dsThinkPonte(a)},perigo=(()=>{
+  const k={...(dsCarregando(a)?ciJoga(a):dsThinkPonte(a))},perigo=(()=>{
     for(let t=1;t<=30;t++){const [x,y]=ciPonto(V.cir.d+CI_VEL*t);if(Math.abs(x-a.x)<CI_R+12&&y+CI_R>a.y-60&&y-CI_R<a.y+2)return{t,x,y}}
     return null})();
   ciAltura(a,k,perigo);

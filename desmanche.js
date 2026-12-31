@@ -252,6 +252,13 @@ function dsStep(){
 }
 
 /* ----- computador ----- */
+/* há quanto tempo o computador está com um pedaço do outro (ou com o outro) nas mãos */
+function dsCarregando(a){const s=!!(a.leva||a.carga&&a.carga.who!=a.i);a.segura=s?(a.segura||0)+1:0;return s}
+/* sem onde jogar: arremessa para longe do adversário */
+function dsLivra(a,k){
+  const o=V.f[1-a.i],f=a.x<o.x?-1:1,lado=a.x+f*90<DS_X0||a.x+f*90>DS_X1?-f:f;
+  a.c.face=lado;a.target={x:a.x+lado*130,y:a.y-70};a.aim=Math.atan2(a.y-70-duShoulder(a),lado*130);k.toss=!a.prevToss;
+}
 function dsThink(a){
   const o=V.f[1-a.i],vazio={left:false,right:false,jump:false,duck:false,hit:false,block:false};
   if(a.down||V.over||V.intro)return vazio;
@@ -305,6 +312,7 @@ function dsThinkPonte(a){
     if(G&&(Math.abs(o.x-a.x)>70||o.out)&&!a.carga)alvo=G.pts[1].x;
     else{k=duThink(a);if(a.carga&&!o.out&&Math.abs(o.x-a.x)<34)k.hit=!a.prev}}
   if(alvo!==null){k.left=alvo<a.x-6;k.right=alvo>a.x+6}
+  if(dsCarregando(a)&&a.segura>720&&!baixo&&!a.air){k=k===vazio?{...vazio}:k;dsLivra(a,k)} /* a máquina não desce: não fica parado segurando */
   /* com a máquina armada, não volta para perto nem atravessa: para e encara o adversário */
   const dir=(k.right?1:0)-(k.left?1:0);
   if(perigo&&Math.abs(d)>=SEGURO){
