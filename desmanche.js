@@ -7,8 +7,7 @@
 const dsOn=()=>duMap=='abate'||duMap=='ponte';
 const dsPonte=()=>duMap=='ponte';
 const dsPerdidos=a=>Object.keys(MEMBRO).filter(m=>a.lost[m]).length;
-const DS_POCO={x0:195,x1:285,y:205},DS_COLAR=20, /* quadros em cima do seu membro até ele voltar */
-  DS_MEU=150,DS_DELE=25, /* idade mínima do membro para voltar sozinho / ser pego sozinho: senão volta antes de cair */
+const DS_POCO={x0:195,x1:285,y:205},DS_MEU=60,DS_DELE=25, /* idade mínima do membro para voltar sozinho / ser pego sozinho: senão volta antes de cair */
   DS_PARADO=240; /* quadros até a esteira começar a levar um membro novo */
 const dsPlat=(x0,x1,y,fina,esteira=0)=>({k:'ds',cx:(x0+x1)/2,x0,x1,y,fina,sobra:0,esteira});
 /* medidas dos desenhos das arenas, esticadas para ocupar os 640 de largura que a câmera a 75% mostra */
@@ -52,7 +51,7 @@ const dsCaido=a=>dsOn()&&(!pernas(a)||dsPerdidos(a)>=3);
 function dsMorre(a,texto){
   const w=V.f[1-a.i];
   if(a.preso){a.preso=false;w.leva=false}
-  a.out=1e9;a.kx=a.vx=a.vy=0;a.cola=0;shake=14;duSom('osso');duSom('dano');
+  a.out=1e9;a.kx=a.vx=a.vy=0;shake=14;duSom('osso');duSom('dano');
   V.msgs.push({t:120,x:240,y:110,c:TAGS[a.i],s:texto});
   if(!V.over){V.over=170;V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria')}}
 }
@@ -61,7 +60,7 @@ function dsAgarra(a){
   const o=V.f[1-a.i];
   if(!bracos(a)||o.out||o.preso||!dsCaido(o)||Math.abs(o.x-a.x)>24||Math.abs(o.y-a.y)>34)return false;
   if(a.carga){a.carga.nasceu=V.t;dsSoltaCarga(a)} /* larga o membro para agarrar com as mãos */
-  a.leva=true;a.cd=10;o.preso=true;o.escapa=0;o.aperto=true;o.dash=o.swing=o.cola=0;o.block=false;duSom('pegar');
+  a.leva=true;a.cd=10;o.preso=true;o.escapa=0;o.aperto=true;o.dash=o.swing=0;o.block=false;duSom('pegar');
   V.msgs.push({t:60,x:a.x,y:a.y-100,c:TAGS[a.i],s:'AGARROU!'});return true;
 }
 /* joga o corpo onde o mouse aponta; no teclado, para a frente */
@@ -135,12 +134,11 @@ function dsCola(a,m){
 /* sem apertar nada: passando por cima, o seu volta ao corpo e o do adversário vai para a mão */
 function dsAuto(a){
   if(a.semPegar>0)a.semPegar--;
-  if(a.down||a.out||V.over){a.cola=0;return}
-  const solto=(G,idade)=>G.voa==null&&V.t-G.nasceu>idade&&dsPerto(a,G,24);
-  const meu=a.carga&&a.carga.who==a.i?a.carga:V.gibs.find(G=>G.who==a.i&&solto(G,DS_MEU));
-  if(!meu)a.cola=0;
-  else if(!a.hurt&&!a.stun&&++a.cola>=DS_COLAR){ /* apanhar só atrasa */
-    a.cola=0;
+  if(a.down||a.out||V.over)return;
+  const solto=(G,idade,dx=24)=>G.voa==null&&V.t-G.nasceu>idade&&dsPerto(a,G,dx);
+  /* o seu volta na hora em que você encosta */
+  const meu=a.carga&&a.carga.who==a.i?a.carga:V.gibs.find(G=>G.who==a.i&&solto(G,DS_MEU,30));
+  if(meu){
     if(a.carga===meu){a.carga=null;a.weapon=dsArmaDaMao(a)}else V.gibs.splice(V.gibs.indexOf(meu),1);
     dsCola(a,meu.m);duSom('pegar');duSom('osso');V.msgs.push({t:70,x:a.x,y:a.y-80,c:TAGS[a.i],s:'REMENDADO!'});return}
   /* quem está com arma de fogo não troca sozinho */
@@ -378,20 +376,19 @@ function dsHud(){
     const dono=V.f[G.who],outro=V.f[1-G.who],t=!outro.out&&!outro.carga&&dsPerto(outro,G)?'E':'';
     if(t){g.fillStyle='#14161b';g.fillText(t,x+1,y-7+b);g.fillStyle=TAGS[1-G.who];g.fillText(t,x,y-8+b)}}
   for(const a of V.f)if(a.preso){const [x,y]=arScreen(a.x,a.y-40);g.fillStyle=frame%30<15?'#ffd479':'#fff';g.fillText('APERTE ATAQUE!',x,y)}
-  for(const a of V.f)if(a.cola){const [x,y]=arScreen(a.x,a.y-88);g.fillStyle='#14161b';g.fillRect(x-17,y,34,6);g.fillStyle='#9be28a';g.fillRect(x-16,y+1,32*a.cola/DS_COLAR,4)}
   g.textAlign='left';
 }
 
 /* ----- online: a posição dos membros vem de quem criou a sala ----- */
 const DS_NOMES=Object.keys(MEMBRO);
 const dsLinha=G=>[G.who,DS_NOMES.indexOf(G.m),...G.pts.flatMap(p=>[Math.round(p.x),Math.round(p.y)])];
-const dsFoto=()=>({e:V.esteira,m:[Math.round(V.pr.x),Math.round(V.pr.alvo),DS_FASES.indexOf(V.pr.f),V.pr.t|0],r:V.f.map(a=>[a.preso?1:0,a.leva?1:0]),c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),p:V.f.map(a=>a.cola|0),g:V.gibs.slice(0,8).map(dsLinha)});
+const dsFoto=()=>({e:V.esteira,m:[Math.round(V.pr.x),Math.round(V.pr.alvo),DS_FASES.indexOf(V.pr.f),V.pr.t|0],r:V.f.map(a=>[a.preso?1:0,a.leva?1:0]),c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),g:V.gibs.slice(0,8).map(dsLinha)});
 function dsAplica(s){
   if(!s)return;
   V.esteira=s.e<0?-1:1;
   if(s.m)V.pr={x:+s.m[0]||0,alvo:+s.m[1]||0,f:DS_FASES[s.m[2]]||'pausa',t:+s.m[3]||0};
   const faz=([who,m,...n])=>V.f[who]&&DS_NOMES[m]?dsGib(V.f[who],DS_NOMES[m],[[n[0]||0,n[1]||0],[n[2]||0,n[3]||0],[n[4]||0,n[5]||0]]):null;
   V.gibs=(s.g||[]).map(faz).filter(Boolean);
-  V.f.forEach((a,i)=>{const c=s.c&&s.c[i],r=s.r&&s.r[i]||[];a.cola=s.p&&s.p[i]|0;a.preso=!!r[0];a.leva=!!r[1];
+  V.f.forEach((a,i)=>{const c=s.c&&s.c[i],r=s.r&&s.r[i]||[];a.preso=!!r[0];a.leva=!!r[1];
     if(!c)a.carga=null;else if(!a.carga||a.carga.who!=c[0]||a.carga.m!=DS_NOMES[c[1]]){a.carga=faz(c)}});
 }
