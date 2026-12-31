@@ -5,17 +5,18 @@
    O modo vale quando o mapa é 'abate'; o resto do jogo não muda. */
 const dsOn=()=>duMap=='abate';
 const dsPerdidos=a=>Object.keys(MEMBRO).filter(m=>a.lost[m]).length;
-const DS_POCO={x0:200,x1:280,y:205},DS_COLAR=20, /* quadros em cima do seu membro até ele voltar */
+const DS_POCO={x0:195,x1:285,y:205},DS_COLAR=20, /* quadros em cima do seu membro até ele voltar */
   DS_MEU=150,DS_DELE=25, /* idade mínima do membro para voltar sozinho / ser pego sozinho: senão volta antes de cair */
   DS_PARADO=240; /* quadros até a esteira começar a levar um membro novo */
 const dsPlat=(x0,x1,y,fina,esteira=0)=>({k:'ds',cx:(x0+x1)/2,x0,x1,y,fina,sobra:0,esteira});
-const DS_X0=-80,DS_X1=560; /* paredes: a câmera a 75% mostra 640 de largura */
-const DS_PLATS=[dsPlat(DS_X0,DS_POCO.x0,205,false,1),dsPlat(DS_POCO.x1,DS_X1,205,false,-1),dsPlat(206,274,150,true),dsPlat(56,142,130,true),dsPlat(338,424,130,true)];
+/* medidas do desenho da arena (1280×720 = 640×360 aqui): paredes, plataformas a 50 e 96 do piso, alavancas no chão */
+const DS_X0=3,DS_X1=477,DS_ALAV=[170,310];
+const DS_PLATS=[dsPlat(DS_X0,DS_POCO.x0,205,false,1),dsPlat(DS_POCO.x1,DS_X1,205,false,-1),dsPlat(204,276,109,true),dsPlat(73,171,155,true),dsPlat(309,407,155,true)];
 const DS_ARENA=PLATS.slice();
 ARMS.membro={name:'Membro',cd:20};
 /* troca o chão conforme o mapa escolhido */
 function dsPlats(){PLATS.splice(0,PLATS.length,...(dsOn()?DS_PLATS:DS_ARENA))}
-const dsItemX=()=>Math.random()<.5?rnd(-40,180):rnd(300,520);
+const dsItemX=()=>Math.random()<.5?rnd(20,180):rnd(300,460);
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -92,7 +93,7 @@ function dsInteract(a){
   if(bracos(a)){
     const G=dsAoAlcance(a);
     if(G){V.gibs.splice(V.gibs.indexOf(G),1);G.voa=null;a.carga=G;a.weapon='membro';a.cd=8;duSom('pegar');return true}}
-  if(Math.abs(a.x-240)<22&&Math.abs(a.y-150)<8){V.esteira*=-1;duSom('defesa');V.msgs.push({t:60,x:240,y:118,c:'#ffd479',s:'ESTEIRA INVERTIDA'});return true}
+  if(DS_ALAV.some(x=>Math.abs(a.x-x)<15)&&Math.abs(a.y-DS_POCO.y)<8){V.esteira*=-1;duSom('defesa');V.msgs.push({t:60,x:240,y:80,c:'#ffd479',s:'ESTEIRA INVERTIDA'});return true}
   return false;
 }
 /* devolve o membro ao corpo */
@@ -240,14 +241,22 @@ function dsStage(){
   dsImg('poco',px,py);dsRolo(meio-18,Y+11,t);dsRolo(meio+18,Y+11,-t);
   if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),px,py+poco.h*de,poco.w,poco.h*(1-de))}
   for(const p of PLATS)if(p.fina){
-    const l=p.x1-p.x0,a=ABATEART.ponte,w=l+10,h=a.h*w/a.w,x=p.x0-5,y=p.y-h*.23;
+    const l=p.x1-p.x0,a=ABATEART.ponte,w=l+6,h=a.h*w/a.w*.7,x=p.x0-3,y=p.y-h*.23,im=a.img;
     g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,-100);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
-    dsImg('ponte',x,y,w,h);
+    if(im.complete)g.drawImage(im,0,0,im.width,im.height*.46,x,y,w,h*.46); /* sem a treliça, para não poluir */
   }
-  /* alavanca na ponte */
-  const al=ABATEART.alavanca,ap=ABATEART.apoio,pivo=150-ap.h*.65;
-  g.save();g.translate(240,pivo);g.rotate(.6*esteira);dsImg('alavanca',-al.w/2,-al.h*.9);g.restore();
-  dsImg('apoio',240-ap.w/2,150-ap.h);
+  const al=ABATEART.alavanca,ap=ABATEART.apoio,pivo=Y-ap.h*.65;
+  for(const x of DS_ALAV){
+    g.save();g.translate(x,pivo);g.rotate(.6*esteira);dsImg('alavanca',-al.w/2,-al.h*.9);g.restore();
+    dsImg('apoio',x-ap.w/2,Y-ap.h);
+  }
+  /* paredes: fecham as pontas da arena */
+  for(const [borda,lado] of [[DS_X0,-1],[DS_X1,1]]){const x=lado<0?borda-100:borda;
+    g.fillStyle='#17181b';g.fillRect(x,-100,100,400);
+    g.fillStyle='#3a3d43';g.fillRect(lado<0?borda-9:borda,-100,9,Y+100);
+    g.fillStyle='#c9a227';g.fillRect(lado<0?borda-2:borda,-100,2,Y+100);
+    g.fillStyle='#8a9098';for(let y=-80;y<Y;y+=26)g.fillRect(lado<0?borda-7:borda+4,y,3,3);
+  }
 }
 /* HUD: o boneco no lugar do "4/4"; a peça some quando o membro é arrancado */
 function dsSilhueta(a,cx,topo,espelho){

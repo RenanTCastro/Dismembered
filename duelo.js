@@ -32,7 +32,7 @@ let duNet=null;
 const duAim2={on:false,x:0,y:0,click:false,guard:false},aimOf=a=>a.i==0?duAim:duAim2;
 
 function duFighter(i){
-  const x=duStage?(i?340:140):(i?390:90),y0=duStage?PLATS[0].y:groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
+  const x=duStage?(dsOn()?(i?440:40):i?340:140):(i?390:90),y0=duStage?PLATS[0].y:groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
   c.dead=true;c.face=i?-1:1;
   /* os braços saem de um ponto próprio, no encaixe desenhado no tronco */
   const sh=P(x,y0-52);c.parts.uarmF.a=sh;c.parts.uarmB.a=sh;
