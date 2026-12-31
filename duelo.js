@@ -153,7 +153,7 @@ function duParry(a,x,y,dmg,vx,kind){
   else if(kind!='knife'&&kind!='thrown'){if(duStage)a.pct+=dmg*.25;else a.hp-=dmg*.25}
   V.sparks.push({x,y,t:9,a:rnd(0,6),big:false});V.stop=Math.max(V.stop,melee?5:2);shake=Math.max(shake,2);
   duSom('defesa');
-  if(a.stam<=0){a.stam=0;a.block=false;a.stun=55;duDust(a.x,a.y,12);duSom('exausto')}
+  if(a.stam<=0){a.stam=0;a.block=false;duDust(a.x,a.y,12);duSom('exausto')}
   if(a.hp<=0)duKill(a,duNearest(a,x,y),vx,0,kind);
 }
 function duStrike(a,x,y,dmg,vx,vy,kind){
@@ -308,8 +308,8 @@ function duStepFighter(a){
   if(dash&&free&&!a.leva&&!dsCaido(a)&&!a.dashCd&&!a.dash&&!(a.air&&a.dashes>=DASHES)&&duSpend(a,COST.dash)){
     a.dir=(k.right?1:0)-(k.left?1:0)||a.c.face;a.c.face=a.dir;a.dash=a.air?13:11;a.dashGuard=false;a.dashCd=24;a.invul=Math.max(a.invul,9);a.vx=0;a.flip=0;
     if(a.air){a.dashes++;a.vy=0}duDust(a.x-a.dir*8,a.y,8,a.dir);duSom('dash')}
-  a.block=free&&bracos(a)>0&&(guard||a.dash>0&&a.dashGuard)&&a.stam>0&&!a.swing;
-  if(a.block){a.stam=Math.max(0,a.stam-.25);if(!a.stam){a.block=false;a.stun=55}}
+  a.block=free&&bracos(a)>0&&(guard||a.dash>0&&a.dashGuard)&&a.stam>(a.block?0:15)&&!a.swing; /* sem fôlego a defesa cai, sem tontear; volta quando recupera um pouco */
+  if(a.block){a.stam=Math.max(0,a.stam-.25);if(!a.stam){a.block=false;duSom('exausto')}}
   else if(!a.stun&&!a.rest)a.stam=Math.min(100,a.stam+.6);
   a.duck=free&&!!k.duck&&!a.air&&!a.block&&!a.dash&&pernas(a)>0;
   const want=free&&!a.duck&&!a.dash?((k.right?1:0)-(k.left?1:0))*(a.block?.8:2.2)*LENTO[pernas(a)]*(a.leva?.75:1):0;
