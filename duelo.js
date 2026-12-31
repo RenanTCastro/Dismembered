@@ -32,7 +32,7 @@ let duNet=null;
 const duAim2={on:false,x:0,y:0,click:false,guard:false},aimOf=a=>a.i==0?duAim:duAim2;
 
 function duFighter(i){
-  const x=duStage?(dsOn()?(dsPonte()?(i?459:-7):i?507:-27):i?340:140):(i?390:90),y0=duStage?PLATS[0].y:groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
+  const x=duStage?(dsOn()?(dsPonte()?(i?499:-19):i?507:-27):i?340:140):(i?390:90),y0=duStage?arY(PLATS[0],x):groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
   c.dead=true;c.face=i?-1:1;
   /* os braços saem de um ponto próprio, no encaixe desenhado no tronco */
   const sh=P(x,y0-52);c.parts.uarmF.a=sh;c.parts.uarmB.a=sh;
@@ -393,7 +393,7 @@ function duUpdate(){
   if(dsOn())dsStep();
   for(let i=V.shots.length-1;i>=0;i--){const s=V.shots[i],o=V.f[1-s.who];let gone=false;
     for(let n=0;n<3&&!gone;n++){s.x+=s.vx/3;s.y+=s.vy/3;if(duHits(o,s.x,s.y)){duStrike(o,s.x,s.y,s.dmg,Math.sign(s.vx)*2.4,0,s.k);gone=true}}
-    const chao=!gone&&(duStage?PLATS.some(p=>!p.fina&&s.x>=p.x0&&s.x<=p.x1&&s.y>=p.y&&s.y<p.y+16):s.y>groundY(s.x));
+    const chao=!gone&&(duStage?PLATS.some(p=>!p.fina&&s.x>=p.x0&&s.x<=p.x1&&s.y>=arY(p,s.x)&&s.y<arY(p,s.x)+16):s.y>groundY(s.x));
     if(gone||chao)duFx(s.k=='shotgun'?'impacto_escopeta':'impacto_pistola',s.x,s.y,Math.atan2(s.vy,s.vx),s.k=='shotgun'?.6:1);
     if(gone||chao||--s.t<=0||(duStage?arOut(s.x,s.y):s.x<0||s.x>W))V.shots.splice(i,1)}
   for(let i=V.nades.length-1;i>=0;i--){const n=V.nades[i];n.vy+=.2;n.x+=n.vx;n.y+=n.vy;

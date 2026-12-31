@@ -14,8 +14,14 @@ const dsPlat=(x0,x1,y,fina,esteira=0)=>({k:'ds',cx:(x0+x1)/2,x0,x1,y,fina,sobra:
 let DS_X0=-70,DS_X1=550; /* paredes */
 const DS_ALAV=[];
 const DS_PLATS=[dsPlat(-70,195,205,false,1),dsPlat(285,550,205,false,-1),dsPlat(192,288,109,true),dsPlat(17,148,155,true),dsPlat(332,463,155,true)];
-/* ponte rolante: chão inteiro, passarela alta à esquerda e a rampa que desce dela */
-const DS_PONTE=[dsPlat(-70,550,205,false),dsPlat(-70,101,126,true),{...dsPlat(101,162,126,true),y2:172}];
+/* ponte rolante, simétrica: recuo alto nas pontas, rampas e o piso central onde a máquina desce.
+   É um chão só, de altura variável (terreno), para ninguém atravessar a emenda num dash */
+const DS_PERFIL=[[-70,162],[31,162],[133,205],[347,205],[449,162],[550,162]];
+function dsChao(x){
+  for(let i=1;i<DS_PERFIL.length;i++){const [x1,y1]=DS_PERFIL[i],[x0,y0]=DS_PERFIL[i-1];if(x<=x1)return y0+(y1-y0)*clamp((x-x0)/(x1-x0),0,1)}
+  return DS_PERFIL[DS_PERFIL.length-1][1];
+}
+const DS_PONTE=[{...dsPlat(-70,550,205,false),terreno:dsChao}];
 const DS_ARENA=PLATS.slice();
 ARMS.membro={name:'Membro',cd:20};
 /* troca o chão conforme o mapa escolhido */
@@ -28,9 +34,9 @@ function dsPlats(){
 const dsItemX=()=>dsPonte()?rnd(-50,530):Math.random()<.5?rnd(-50,180):rnd(300,530);
 
 /* ----- o triturador da ponte rolante: anda no trilho, avisa, desce, mói e sobe ----- */
-const DS_ZONAS=[177,340,503],DS_FASES=['pausa','anda','aviso','desce','baixo','sobe'];
-const DS_DUR={pausa:100,aviso:75,desce:14,baixo:110,sobe:35},PR_ALTO=64,PR_MEIA=36,PR_ALT=34;
-const dsPrNovo=()=>({x:340,alvo:340,f:'pausa',t:200});
+const DS_ZONAS=[163,240,317],DS_FASES=['pausa','anda','aviso','desce','baixo','sobe'];
+const DS_DUR={pausa:100,aviso:75,desce:14,baixo:110,sobe:35},PR_ALTO=64,PR_MEIA=30,PR_ALT=34;
+const dsPrNovo=()=>({x:240,alvo:240,f:'pausa',t:200});
 const dsPrFundo=p=>p.f=='baixo'?205:p.f=='desce'?PR_ALTO+(205-PR_ALTO)*(1-p.t/DS_DUR.desce):p.f=='sobe'?PR_ALTO+(205-PR_ALTO)*p.t/DS_DUR.sobe:PR_ALTO;
 /* o ponto está dentro da máquina, com ela baixa o bastante para morder? */
 const dsNaMaquina=(x,y,folga=0)=>{const p=V.pr,f=dsPrFundo(p);return f>165&&Math.abs(x-p.x)<PR_MEIA+folga&&y>f-PR_ALT&&y<f+40};
@@ -157,7 +163,7 @@ function dsTritura(a){
     const m=pick(Object.keys(MEMBRO).filter(m=>!a.lost[m])),antes=V.gibs.length;
     duLose(a,m,0);if(V.gibs.length>antes)V.gibs.pop(); /* esse não volta */
     let lado;
-    if(dsPonte()){lado=a.x<V.pr.x&&V.pr.x>60||V.pr.x>420?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,201)} /* cospe para o lado livre */
+    if(dsPonte()){lado=a.x<V.pr.x?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o lado livre */
     else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4}
     a.vy=-9;a.vx=0;a.kx=lado*4.5;a.air=true;a.jumps=1;a.invul=50;a.hitstun=14;a.pct=30*dsPerdidos(a);
     V.msgs.push({t:80,x:240,y:120,c:TAGS[a.i],s:'O TRITURADOR PEGOU '+(m[0]=='a'?'UM BRAÇO!':'UMA PERNA!')});
@@ -183,7 +189,8 @@ function dsStep(){
   const chao=(x,y)=>Math.abs(y-DS_POCO.y)<9?x<DS_POCO.x0?passo:x>DS_POCO.x1?-passo:0:0;
   for(let i=V.gibs.length-1;i>=0;i--){const G=V.gibs[i],meio=G.pts[1],v=V.t-G.nasceu<DS_PARADO?0:chao(meio.x,meio.y);
     for(const p of G.pts){p.x+=v;p.ox+=v;
-      if((p.x<DS_POCO.x0||p.x>DS_POCO.x1)&&p.y>DS_POCO.y-2&&p.y<DS_POCO.y+30){p.y=DS_POCO.y-2;p.oy=p.y} /* não afunda no piso */
+      const h=dsPonte()?dsChao(p.x):DS_POCO.y; /* não afunda no piso (nem na rampa) */
+      if((p.x<DS_POCO.x0||p.x>DS_POCO.x1)&&p.y>h-2&&(dsPonte()||p.y<h+30)){p.y=h-2;p.oy=p.y}
       if(p.x<DS_X0+4){p.x=DS_X0+4;p.ox=p.x}if(p.x>DS_X1-4){p.x=DS_X1-4;p.ox=p.x}}
     if(G.cesta){const [x,y]=dsArco(G.cesta);
       G.pts.forEach((p,i)=>{p.x=x+(i-1)*4;p.y=y+(i-1)*3;p.ox=p.x;p.oy=p.y})}
@@ -282,12 +289,6 @@ function dsBack(){
 }
 const dsImg=(k,x,y,w,h)=>{const p=ABATEART[k];if(p.img.complete)g.drawImage(p.img,x,y,w??p.w,h??p.h)};
 function dsRolo(cx,cy,giro,tam=1){const p=ABATEART.engrenagem;g.save();g.translate(cx,cy);g.rotate(giro);g.scale(tam,tam);dsImg('engrenagem',-p.w/2,-p.h/2);g.restore()}
-/* tábua de aço: só o tampo da arte da ponte, sem a treliça */
-function dsTabua(x0,y0,x1,y1){
-  const a=ABATEART.ponte,im=a.img;if(!im.complete)return;
-  const l=Math.hypot(x1-x0,y1-y0),w=l+6,h=a.h*w/a.w,alto=Math.min(13,h*.46*.7);
-  g.save();g.translate(x0,y0);g.rotate(Math.atan2(y1-y0,x1-x0));g.drawImage(im,0,0,im.width,im.height*.46,-3,-alto*.5,w,alto);g.restore();
-}
 function dsCabo(x,y0,y1){g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.setLineDash([])}
 function dsParedes(){
   for(const [borda,lado] of [[DS_X0,-1],[DS_X1,1]]){const x=lado<0?borda-100:borda,Y=DS_POCO.y;
@@ -308,29 +309,36 @@ const dsPr=()=>V&&V.pr||dsPrNovo();
 /* a máquina pendurada: trilho ao fundo; a caixa com as engrenagens passa na frente de todos quando desce */
 function dsMaquina(){
   const p=dsPr(),f=dsPrFundo(p),x=p.x,topo=f-PR_ALT,t=frame*(f>165?.3:.1),poco=ABATEART.poco;
-  dsCabo(x-14,10,topo+4);dsCabo(x+14,10,topo+4);
+  dsCabo(x-12,10,topo+4);dsCabo(x+12,10,topo+4);
   g.fillStyle='#17181b';g.fillRect(x-PR_MEIA+4,topo,PR_MEIA*2-8,PR_ALT-8);
-  dsRolo(x-15,f-12,t,.62);dsRolo(x+15,f-12,-t,.62);
+  dsRolo(x-13,f-12,t,.55);dsRolo(x+13,f-12,-t,.55);
   if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),x-PR_MEIA,f-11,PR_MEIA*2,11)}
   g.fillStyle='#2c2f35';g.fillRect(x-PR_MEIA,topo-4,PR_MEIA*2,8);g.fillStyle='#c9a227';for(let i=-PR_MEIA+3;i<PR_MEIA-6;i+=14)g.fillRect(x+i,topo-3,7,2);
   g.fillStyle=p.f=='aviso'&&frame%16<8?'#ff5a46':'#5a1f1a';g.beginPath();g.arc(x,topo-6,3,0,7);g.fill();
 }
+/* o piso em rampa: a chapa do piso recortada no perfil, com uma borda de aço marcando onde se pisa */
+function dsTerreno(){
+  const a=ABATEART.piso,perfil=()=>DS_PERFIL.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));
+  g.save();g.beginPath();perfil();g.lineTo(DS_X1,300);g.lineTo(DS_X0,300);g.closePath();g.clip();
+  g.fillStyle='#24262b';g.fillRect(DS_X0,150,DS_X1-DS_X0,160);
+  for(let x=DS_X0;x<DS_X1;x+=a.w){dsImg('piso',x,162);dsImg('piso',x,162+a.h-2)}
+  g.restore();
+  g.lineJoin='round';
+  for(const [cor,larg,desce] of [['#1c1e22',7,3],['#aeb6bc',2,0],['#c9a227',1.5,6]]){g.strokeStyle=cor;g.lineWidth=larg;g.save();g.translate(0,desce);g.beginPath();perfil();g.stroke();g.restore()}
+}
 function dsPonteStage(){
   const Y=DS_POCO.y,p=dsPr();
-  dsPiso(DS_X0,DS_X1,0);
+  dsTerreno();
   /* zonas onde a máquina pode descer; a escolhida pisca no aviso */
   for(const z of DS_ZONAS){g.strokeStyle='rgba(232,176,74,.55)';g.lineWidth=1.5;g.setLineDash([6,4]);g.beginPath();g.moveTo(z-PR_MEIA,Y-2);g.lineTo(z+PR_MEIA,Y-2);g.stroke();g.setLineDash([])}
   if(p.f=='aviso'||p.f=='desce'){const forte=frame%14<7;
     g.fillStyle=forte?'rgba(224,57,43,.34)':'rgba(224,57,43,.16)';g.fillRect(p.alvo-PR_MEIA,Y-PR_ALT,PR_MEIA*2,PR_ALT);
     g.strokeStyle='#ff6a55';g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(p.alvo-PR_MEIA,Y-PR_ALT,PR_MEIA*2,PR_ALT);g.setLineDash([])}
   /* trilho e carro */
-  g.fillStyle='#4a4e55';g.fillRect(132,5,DS_X1-132,6);g.fillStyle='#777d86';g.fillRect(132,5,DS_X1-132,1.5);
+  const t0=DS_ZONAS[0]-18,t1=DS_ZONAS[2]+18;dsCabo(t0+4,-100,6);dsCabo(t1-4,-100,6);
+  g.fillStyle='#4a4e55';g.fillRect(t0,5,t1-t0,6);g.fillStyle='#777d86';g.fillRect(t0,5,t1-t0,1.5);
   g.fillStyle='#c9a227';for(const z of DS_ZONAS)g.fillRect(z-.75,11,1.5,9);
-  g.fillStyle='#2c2f35';g.fillRect(p.x-26,0,52,15);g.fillStyle='#8a9098';g.fillRect(p.x-20,3,4,4);g.fillRect(p.x+16,3,4,4);
-  /* passarela e rampa, na mesma rota */
-  for(const x of [-60,-4,52,96])dsCabo(x,-100,126);
-  const [,alta,rampa]=DS_PONTE;
-  dsTabua(alta.x0,alta.y,alta.x1,alta.y);dsTabua(rampa.x0,rampa.y,rampa.x1,rampa.y2);
+  g.fillStyle='#2c2f35';g.fillRect(p.x-24,0,48,15);g.fillStyle='#8a9098';g.fillRect(p.x-18,3,4,4);g.fillRect(p.x+14,3,4,4);
   if(dsPrFundo(p)<=PR_ALTO+1)dsMaquina();
   dsParedes();
 }
