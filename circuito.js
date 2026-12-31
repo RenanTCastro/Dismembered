@@ -46,11 +46,28 @@ function ciStep(){
   for(let i=V.gibs.length-1;i>=0;i--)if(V.gibs[i].pts.some(p=>Math.hypot(p.x-sx,p.y-sy)<CI_R)){
     V.gibs.splice(i,1);bleed(sx,sy,60,rnd(-1,1),-4,3);duSom('osso')}
 }
+/* a luta normal só anda para os lados: em alturas diferentes ele ficava parado embaixo ou em cima do jogador */
+function ciAltura(a,k,perigo){
+  const o=V.f[1-a.i],dx=o.x-a.x,dy=o.y-a.y;
+  if(o.out||a.leva||a.carga||Math.abs(dy)<30||perigo&&perigo.y>a.y-34)return;
+  if(dy>0){ /* ele está embaixo: desce pela passarela */
+    if(!a.air){const p=arUnder(a.x,a.y-2);
+      if(p&&p.fina){if(Math.abs(dx)<90){k.duck=!a.prevDuck;k.jump=false;k.hit=false}else{k.left=dx<0;k.right=dx>0}}}
+    return;
+  }
+  /* ele está em cima: vai até debaixo da passarela dele e pula (duas vezes, se precisar) */
+  const p=PLATS.find(p=>p.fina&&o.x>=p.x0-10&&o.x<=p.x1+10&&Math.abs(p.y-o.y)<12);
+  if(!p)return;
+  const alvo=clamp(o.x,p.x0+14,p.x1-14);
+  k.left=alvo<a.x-8;k.right=alvo>a.x+8;k.hit=false;
+  if(Math.abs(alvo-a.x)<34&&(!a.air||a.vy>0&&a.y>o.y-6))k.jump=!a.prevJump;
+}
 /* computador: luta normal e, se a serra vai passar por ele, pula por cima (ou sai de lado) */
 function ciThink(a){
   const k={...dsThinkPonte(a)},perigo=(()=>{
     for(let t=1;t<=30;t++){const [x,y]=ciPonto(V.cir.d+CI_VEL*t);if(Math.abs(x-a.x)<CI_R+12&&y+CI_R>a.y-60&&y-CI_R<a.y+2)return{t,x,y}}
     return null})();
+  ciAltura(a,k,perigo);
   if(!perigo)return k;
   if(perigo.y>a.y-34){ /* vem pelo chão: pulo */
     if(!a.air&&perigo.t<=16||a.air&&a.vy>1&&perigo.t<=10)k.jump=!a.prevJump;
