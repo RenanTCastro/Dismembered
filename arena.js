@@ -88,6 +88,7 @@ function arStageDraw(){
     for(const p of PLATS){const a=PLATART[p.k];arImg(p.k,p.cx-a.w/2,p.y-p.sobra)}}
   g.imageSmoothingEnabled=true;for(const m of V.pocas||[])fxImg('mancha',m.n,m.x,m.y,0,m.e);
   for(const s of V.stains||[]){g.fillStyle=s.c;g.fillRect(s.x,s.y,s.w,s.h)}
+  if(duFechada())dsPelicula();
 }
 /* onde cai muito sangue forma uma poça, que cresce até um limite */
 function duPoca(x,p){

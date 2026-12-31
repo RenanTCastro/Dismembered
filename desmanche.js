@@ -458,6 +458,21 @@ function dsFrente(){
   if(!dsPonte()||dsPrFundo(dsPr())<=PR_ALTO+1)return;
   g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;dsMaquina();g.restore();g.imageSmoothingEnabled=false;
 }
+/* grão fino parado (não cintila) e vinheta larga, só sobre o cenário: os lutadores vêm depois */
+let dsFilme=null;
+function dsPelicula(){
+  if(!dsFilme){
+    const w=cv.width,h=cv.height,feito=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+    const grao=feito(w>>1,h>>1),gg=grao.getContext('2d'),d=gg.createImageData(grao.width,grao.height);
+    for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()<.5?0:255;d.data[i+3]=Math.random()*13}
+    gg.putImageData(d,0,0);
+    dsFilme=feito(w,h);const f=dsFilme.getContext('2d');f.drawImage(grao,0,0,w,h);
+    f.translate(w/2,h/2);f.scale(w/2,h/2);
+    const v=f.createRadialGradient(0,0,.7,0,0,1.42);v.addColorStop(0,'rgba(12,8,5,0)');v.addColorStop(.55,'rgba(12,8,5,.2)');v.addColorStop(1,'rgba(12,8,5,.55)');
+    f.fillStyle=v;f.fillRect(-1,-1,2,2);
+  }
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(dsFilme,0,0,cv.width,cv.height);g.restore();
+}
 function dsStage(){
   if(dsPonte()){dsPonteStage();return}
   if(dsElev()){dsElevStage();return}
