@@ -43,7 +43,7 @@ function salaMonta(tipo){
   const moldura=(img,fatia,lado)=>`border-style:solid;border-color:transparent;border-width:${lado}px;border-image:url(${img}) ${fatia} fill stretch;`;
   const painel=r=>poe('div',r,moldura(A.painel,'40',24));
   const titulo=(t,r,s)=>{const d=poe('div',r,`font-size:${s}px`,t);d.className='titulo';return d};
-  const dourado=(t,r,s,f)=>{const b=poe('button',r,moldura(A.botao,'46',30)+`font-size:${s}px;line-height:${r[3]-60}px;color:#fff6dd;text-shadow:0 3px 0 #5a3a10;white-space:nowrap`,t);b.onclick=()=>{b.blur();f()};return b};
+  const dourado=(t,r,s,f)=>{const b=poe('button',r,moldura(A.botao,'46',30)+`font-size:${s}px;line-height:${r[3]-60}px;color:#fff6dd;text-shadow:0 3px 0 #5a3a10;white-space:nowrap`,t);b.className='ouro';b.onclick=()=>{b.blur();f()};return b};
   const escuro=(t,r,s,f)=>{const b=poe('button',r,moldura(A.voltar,'34',17)+`font-size:${s}px;line-height:${r[3]-34}px;white-space:nowrap`,t);b.onclick=()=>f(b);return b};
   /* floresta ao fundo, um pouco além do palco para cobrir telas de outra proporção */
   poe('div',[-400,-300,2472,1541],`background:linear-gradient(rgba(22,44,44,.55),rgba(14,30,30,.72)),url(${FOREST.fundo.src}) center/cover`);
@@ -88,6 +88,7 @@ function salaMonta(tipo){
       t.b.textContent=espera?'Aperte uma tecla…':Object.keys(KEYS[t.j]).filter(c=>KEYS[t.j][c]==t.a).map(salaTecla).join(', ')||'—';t.b.style.color=espera?'#ffd479':''}};
     el.pinta=pinta;pinta();
     poe('div',[240,780,1190,34],'font-size:24px;color:#cfc4a4','Mouse: botão esquerdo ataca e mira, botão direito defende. Contra o PC ou online, as teclas dos dois jogadores valem para você.');
+    poe('div',[240,806,1190,26],'font-size:19px;color:#cfc4a4','Controle: A pula, X ou RT ataca, B joga/agarra, LB ou RB defende, Y ou LT dá dash, alavanca direita mira.');
     escuro('Restaurar padrão',[660,832,350,58],26,()=>{salaEspera=null;salaPoeTeclas(KEYS0);salaGuarda();pinta()});
     return el;
   }

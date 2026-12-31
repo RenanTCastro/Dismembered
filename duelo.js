@@ -505,7 +505,7 @@ function duDraw(){
   if(dsOn())dsHud();
   if(V.intro>0){text(V.intro>22?'PREPARAR...':'LUTEM!',240,110,22,'#ffd479');if(dsOn())text('JOGUE O OUTRO NO TRITURADOR',240,126,9,'#e8ddc4')}
   if(!duStage&&V.over>0&&V.over<150){const w=V.f.find(a=>!a.down);text(w?w.c&&look(w.i).name+' LEVOU O ROUND':'EMPATE',240,110,18,w?TAGS[w.i]:'#fff')}
-  if(V.champion!==null&&V.over<0){R('rgba(10,10,16,.6)',0,86,W,64);text(look(V.champion).name+' VENCEU',240,118,22,TAGS[V.champion]);text('Clique em "Nova luta"',240,138,9,'#fff')}
+  if(V.champion!==null&&V.over<0){R('rgba(10,10,16,.6)',0,86,W,64);text(look(V.champion).name+' VENCEU',240,118,22,TAGS[V.champion]);text('Clique em "Nova luta" ou aperte START no controle',240,138,9,'#fff')}
   g.restore();
 }
 
