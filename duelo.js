@@ -11,7 +11,10 @@ const CHARS=[
   {name:'RENAN',set:'renan',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'DIOGO',set:'diogo',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'VINICIUS',set:'vinicius',neck:[.6,.9],shoulder:[8,4.2]},
-  {name:'LUAN',set:'luan',neck:[.6,.9],shoulder:[8,4.2]}];
+  {name:'LUAN',set:'luan',neck:[.6,.9],shoulder:[8,4.2]},
+  {name:'MALA',set:'mala',neck:[.6,.9],shoulder:[8,4.2]},
+  {name:'JOÃO',set:'joao',nome:'João',neck:[.6,.9],shoulder:[8,4.2]},
+  {name:'GEOVANE',set:'geovane',neck:[.6,.9],shoulder:[8,4.2]}];
 const TAGS=['#ffd479','#8fc3ff'],duPick=[0,1]; /* [você, inimigo] */
 const look=i=>({...CHARS[duPick[i]],tag:TAGS[i]});
 const KEYS=[{KeyA:'left',KeyD:'right',Space:'jump',KeyS:'duck',KeyF:'hit',KeyG:'block',KeyE:'toss',ShiftLeft:'dash'},
@@ -51,7 +54,7 @@ function duRoster(){
     const t=document.createElement('b');t.textContent=i==0?(duCpu||duNet?'Você':'Jogador 1'):(duCpu?'Inimigo':'Jogador 2');row.append(t);
     CHARS.forEach((C,n)=>{const b=document.createElement('button'),face=art('head',{set:C.set,skin:C.skin,shirt:C.shirt}),nm=document.createElement('span');
       const v=document.createElement('canvas');v.width=face.cv.width;v.height=face.cv.height;v.getContext('2d').drawImage(face.cv,0,0);
-      nm.textContent=C.name[0]+C.name.slice(1).toLowerCase();b.append(v,nm);b.classList.toggle('on',meu==n);b.setAttribute('aria-pressed',meu==n);
+      nm.textContent=salaNome(C);b.append(v,nm);b.classList.toggle('on',meu==n);b.setAttribute('aria-pressed',meu==n);
       b.onclick=()=>{b.blur();if(duNet)netPickChar(n);else{duPick[i]=n;duNewMatch()}};row.append(b)})}
 }
 function duUi(){
