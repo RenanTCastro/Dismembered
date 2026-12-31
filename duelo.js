@@ -273,7 +273,7 @@ function duThink(a){
   const dx=o.x-a.x,d=Math.abs(dx),go=x=>{if(x<a.x-4)keys.left=true;else if(x>a.x+4)keys.right=true};
   const melee=a.weapon=='blade'||a.weapon=='fist',dist=p=>Math.abs(p.x-a.x);
   const mine=a.weapon=='fist'?V.knives.find(n=>n.who==a.i&&n.stuck):null;
-  const item=mine||(a.weapon=='fist'?V.items.filter(i=>(i.landed||i.y>150)&&(i.k!='grenade'||bracos(a)>0)).sort((p,q)=>dist(p)-dist(q))[0]:null);
+  const item=mine||(melee?V.items.filter(i=>(i.landed||i.y>150)&&(i.k!='grenade'||bracos(a)>0)).sort((p,q)=>dist(p)-dist(q))[0]:null);
   if(a.weapon=='blade'&&!item&&d>70&&d<200&&!o.down&&Math.random()<.008){a.c.face=Math.sign(dx)||1;a.aim=Math.atan2((duTop(o)+o.y)/2-duShoulder(a)-d*.04,dx)+rnd(-.08,.08);keys.toss=true;keys.hit=false;return keys}
   if(V.knives.some(n=>n.who!=a.i&&n.live&&Math.abs(n.x-a.x)<70)&&Math.random()<.08)m.block=18;
   /* no ar, o computador avança e emenda golpes */
@@ -397,7 +397,7 @@ function duUpdate(){
   for(let i=V.items.length-1;i>=0;i--){const it=V.items[i],gy=duGround(it.x,it.y+4)-6;
     if(it.y>BLAST.y1){V.items.splice(i,1);continue}
     if(!it.landed){it.y+=2;if(it.y>=gy){it.y=gy;it.landed=true;noise(.06,.3)}}
-    const a=V.f.find(a=>!a.down&&!a.out&&a.weapon=='fist'&&(it.k!='grenade'||bracos(a)>0)&&Math.abs(a.x-it.x)<13&&it.y>duTop(a)&&it.y<a.y+4);
+    const a=V.f.find(a=>!a.down&&!a.out&&a.weapon!='pistol'&&a.weapon!='shotgun'&&(it.k!='grenade'||bracos(a)>0)&&Math.abs(a.x-it.x)<13&&it.y>duTop(a)&&it.y<a.y+4);
     if(a){a.weapon=it.k;a.ammo=it.ammo??ARMS[it.k].ammo;a.cd=10;V.items.splice(i,1);duSom('pegar');continue}
     if(--it.life<=0)V.items.splice(i,1)}
   duStepKnives();
