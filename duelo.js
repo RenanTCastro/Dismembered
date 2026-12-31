@@ -237,7 +237,9 @@ function duAttack(a){
   if(a.ammo<=0){a.weapon=a.hasBlade?'blade':'fist';a.cd=Math.max(a.cd,16)}
 }
 function boomDuel(x,y){
-  shake=12;snd(45,.7,.9,'sawtooth');noise(.6,.8);fx.push({boom:1,px:x,py:y,t:14});
+  shake=12;snd(45,.7,.9,'sawtooth');noise(.6,.8);
+  const chao=duGround(x,y-6);if(Math.abs(chao-y)<10)duFx('poeira',x,chao+2);
+  duFx('explosao',x,y);for(let i=0;i<8;i++)duFx('estilhaco',x,y-4);
   for(const a of V.f){if(a.down||a.out)continue;const cy=(duTop(a)+a.y)/2,d=Math.hypot(a.x-x,cy-y);if(d>52)continue;
     const k=1-d/70,vx=(a.x-x>=0?1:-1)*k*6;duStrike(a,a.x+rnd(-4,4),cy+rnd(-10,10),BOOM*k,vx,-4*k,'grenade')}
 }

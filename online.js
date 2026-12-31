@@ -30,7 +30,7 @@ function repete([,t,...a]){
   else if(t=='w'){const f=V.f[a[0]],q=f&&f.c.parts[a[1]];if(q&&!q.gone)wound0(q,f.x+a[2],f.y+a[3],a[4])}
   else if(t=='k')V.sparks.push({x:a[0],y:a[1],t:9,a:rnd(0,6),big:!!a[2]});
   else if(t=='e')fx.push({boom:1,px:a[0],py:a[1],t:14});
-  else if(t=='v'){if(FXART[a[0]])duFx0(...a)}
+  else if(t=='v'){if(FXART[a[0]])duFx0(...a);if(a[0]=='explosao')shake=Math.max(shake,10)}
   else if(t=='m')V.msgs.push({t:70,x:a[0],y:a[1],c:TAGS[a[2]?1:0],s:'TONTO!'});
   if(t=='e'||t=='k')shake=Math.max(shake,t=='e'?10:3);
 }
