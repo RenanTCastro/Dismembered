@@ -6,10 +6,10 @@ const LENTO=[.3,.55,1], PULO=[.6,.8,1]; /* por número de pernas que sobram */
 
 /* solta o membro do corpo: a cópia vira pedaço no chão e o original some */
 function duLose(a,m,vx){
-  const Q=a.c.parts,[n1,n2]=MEMBRO[m],u=Q[n1],l=Q[n2],old=u.a,copy=p=>{const q=P(p.x,p.y);q.ox=p.x-vx*.7-rnd(-1,1);q.oy=p.y+rnd(2,4);return q};
+  const Q=a.c.parts,[n1,n2]=MEMBRO[m],u=Q[n1],l=Q[n2],old=u.a,copy=p=>{const q=P(p.x,p.y);q.ox=p.x-vx*(dsOn()?.25:.7)-rnd(-1,1) /* no desmanche o membro cai perto */;q.oy=p.y+rnd(2,4);return q};
   const A=copy(u.a),B=copy(u.b),C=copy(l.b),c={face:a.c.face};
   const gu={...u,a:A,b:B,c},gl={...l,a:B,b:C,c};
-  V.gibs.push({who:a.i,m,parts:[gu,gl],pts:[A,B,C],l1:u.len,l2:l.len,t:dsOn()?1e9:900});if(V.gibs.length>10)V.gibs.shift();
+  V.gibs.push({who:a.i,m,nasceu:V.t,parts:[gu,gl],pts:[A,B,C],l1:u.len,l2:l.len,t:dsOn()?1e9:900});if(V.gibs.length>10)V.gibs.shift();
   stump(gu,false);stump(Q[m[0]=='a'?'torso':'pelvis'],false);
   u.gone=u.cut=l.gone=l.cut=true;a.lost[m]=true;a.bleedT=150;a.bleedAt=m[0]=='a'?'torso':'pelvis';
   if(mode=='duelo')duFxLocal('estouro',old.x,old.y);
