@@ -344,7 +344,6 @@ function dsFaiscas(p){ /* faíscas nas rodas quando o carro freia */
 }
 /* fundo pintado (arte/abate_fundo.webp), preso à tela; a cor lisa vale enquanto a imagem carrega */
 function dsBack(){
-  if(dsElev()){fsFundo();return}
   g.fillStyle='#22231f';g.fillRect(-20,-20,W+40,H+40);
   const p=ABATEART.fundo;if(!p.img.complete)return;
   g.imageSmoothingEnabled=true;g.drawImage(p.img,0,-8,p.w,p.h);g.imageSmoothingEnabled=false;
@@ -413,60 +412,29 @@ function dsTerreno(){
   g.lineJoin='round';
   for(const [cor,larg,desce] of [['#1c1e22',7,3],['#aeb6bc',2,0],['#c9a227',1.5,6]]){g.strokeStyle=cor;g.lineWidth=larg;g.save();g.translate(0,desce);g.beginPath();perfil();g.stroke();g.restore()}
 }
-/* ----- Fosso das Raízes: o mapa do elevador na floresta. Só muda o desenho ----- */
-const fsOk=k=>FOSSOARTE[k].img.complete;
-function fsImg(k,x,y,w,h){if(fsOk(k)){const i=FOSSOARTE[k].img;g.drawImage(i,x,y,w,h===undefined?w*i.height/i.width:h)}}
-/* peça comprida: as duas pontas inteiras e o miolo repetido (em pé, se 'alto') */
-function fsComprida(k,x,y,tam,larg,ponta,alto){
-  if(!fsOk(k))return;
-  const i=FOSSOARTE[k].img,comp=alto?i.height:i.width,esp=alto?i.width:i.height,e=larg/esp,p=ponta*e,meio=(comp-ponta*2)*e;
-  const tira=(de,n,em,d)=>alto?g.drawImage(i,0,de,esp,n,x,y+em,larg,d):g.drawImage(i,de,0,n,esp,x+em,y,d,larg);
-  for(let em=p;em<tam-p;em+=meio){const d=Math.min(meio,tam-p-em);tira(ponta,d/e,em,d+.3)}
-  tira(0,ponta,0,p);tira(comp-ponta,ponta,tam-p,p);
-}
-function fsFundo(){
-  g.fillStyle='#2b241a';g.fillRect(-20,-20,W+40,H+40);
-  g.imageSmoothingEnabled=true;fsImg('fundo',-8,-5,496,279);g.imageSmoothingEnabled=false;
-  dsPoeira(79,93);dsPoeira(399,93);
-}
-function fsRotor(x,y,ang,d){
-  if(!fsOk('rotor'))return;
-  g.save();g.translate(x,y);g.rotate(ang);g.drawImage(FOSSOARTE.rotor.img,-d/2,-d/2,d,d);g.restore();
-}
-function fsGalho(x,y,lado,fase){ /* balança devagar, preso pela ponta */
-  if(!fsOk('galho'))return;
-  g.save();g.translate(x,y);g.scale(lado,1);g.rotate(Math.sin(frame*.013+fase)*.018);fsImg('galho',-170,-8,172);g.restore();
-}
-function fsLuz(x,y){
-  const l=g.createRadialGradient(x,y,2,x,y,34),a=.26+Math.sin(frame*.11+x)*.03;
-  l.addColorStop(0,`rgba(255,184,82,${a.toFixed(3)})`);l.addColorStop(1,'rgba(255,184,82,0)');g.fillStyle=l;g.fillRect(x-34,y-34,68,68);
-}
 function dsElevStage(){
-  const Y=DS_POCO.y,E=V&&V.el||dsElNovo(),aberto=E.y<EL_ABRE,t=frame*(aberto?.16:.025),l=EL_X1-EL_X0,pisca=frame%16<8;
-  g.imageSmoothingEnabled=true;
-  fsImg('arvoreE',-115,-95,326);fsImg('arvoreD',269,-95,326);
-  fsGalho(-80,-92,-1,0);fsGalho(560,-92,1,2.4);
-  /* fosso e rotores */
-  g.fillStyle='#120c08';g.fillRect(EL_X0,Y,l,100);
-  if(aberto){const f=g.createLinearGradient(0,Y,0,Y+65);f.addColorStop(0,'rgba(224,57,43,0)');f.addColorStop(1,'rgba(224,57,43,.42)');g.fillStyle=f;g.fillRect(EL_X0,Y,l,65)}
-  for(let i=0;i<4;i++)fsRotor(EL_X0+22+i*40.7,Y+53,i%2?-t:t,45);
-  fsImg('margemE',-85,Y-4,EL_X0+90,99);fsImg('margemD',EL_X1-5,Y-4,570-EL_X1,99);
-  /* trave amarrada nas duas árvores, com uma lanterna de cada lado */
-  fsComprida('trave',DS_X0-6,DS_VIGA,DS_X1-DS_X0+12,16,54);
-  for(const x of [-22,488])if(fsOk('trave')){const i=FOSSOARTE.trave.img;g.drawImage(i,0,0,54,i.height,x,DS_VIGA-1,54*18/i.height,18)}
-  fsLuz(25,31);fsLuz(452,31);
-  fsImg('lanternaE',1.5,8,38);fsImg('lanternaD',437.5,8,38);
-  /* por onde a ponte sobe e até onde vai */
-  g.strokeStyle='rgba(214,196,160,.3)';g.lineWidth=1.3;g.setLineDash([5,4]);
-  for(const x of [EL_X0,EL_X1]){g.beginPath();g.moveTo(x,DS_VIGA+16);g.lineTo(x,Y-6);g.stroke()}
+  const Y=DS_POCO.y,E=V&&V.el||dsElNovo(),aberto=E.y<EL_ABRE,t=frame*(aberto?.2:.04),l=EL_X1-EL_X0,pisca=frame%16<8;
+  /* fosso e engrenagens */
+  g.fillStyle='#0f0b0b';g.fillRect(EL_X0,Y,l,100);
+  if(aberto){const f=g.createLinearGradient(0,Y,0,Y+65);f.addColorStop(0,'rgba(224,57,43,0)');f.addColorStop(1,'rgba(224,57,43,.45)');g.fillStyle=f;g.fillRect(EL_X0,Y,l,65)}
+  for(let i=0;i<4;i++)dsRolo(EL_X0+22+i*40.7,Y+52,i%2?-t:t,.95);
+  dsPiso(-70,EL_X0,0);dsPiso(EL_X1,550,0);
+  /* guias do elevador e a parada de cima */
+  g.strokeStyle='rgba(150,160,170,.35)';g.lineWidth=1.5;g.setLineDash([5,4]);
+  for(const x of [EL_X0,EL_X1]){g.beginPath();g.moveTo(x,DS_VIGA+13);g.lineTo(x,Y);g.stroke()}
   if(!aberto){g.strokeStyle='rgba(232,176,74,.45)';g.strokeRect(EL_X0+1,EL_ALTO,l-2,12)}
   g.setLineDash([]);
-  /* a ponte e as cordas */
-  fsImg('ponte',EL_X0-5,E.y-3,l+10,23);
-  for(const x of [EL_X0+10,EL_X1-10])fsComprida('corda',x-4.5,DS_VIGA+2,E.y-DS_VIGA+3,9,52,true);
+  /* a plataforma: viga de aço com faixa de perigo, puxada por dois cabos */
+  dsCabo(EL_X0+10,DS_VIGA+8,E.y);dsCabo(EL_X1-10,DS_VIGA+8,E.y);
+  g.fillStyle='#2c2f35';g.fillRect(EL_X0,E.y,l,13);g.fillStyle='#aeb6bc';g.fillRect(EL_X0,E.y,l,2);
+  g.save();g.beginPath();g.rect(EL_X0,E.y+6,l,6);g.clip();g.fillStyle='#c9a227';
+  for(let x=EL_X0-8;x<EL_X1;x+=14){g.beginPath();g.moveTo(x,E.y+12);g.lineTo(x+7,E.y+12);g.lineTo(x+13,E.y+6);g.lineTo(x+6,E.y+6);g.fill()}
+  g.restore();
   if(E.f=='aviso'){g.fillStyle=pisca?'rgba(224,57,43,.45)':'rgba(224,57,43,.18)';g.fillRect(EL_X0,E.y,l,13)}
   if(E.f=='alto'&&E.t<90&&pisca){g.fillStyle='rgba(232,176,74,.6)';g.fillRect(EL_X0,E.y,l,13)} /* vai descer */
-  g.imageSmoothingEnabled=false;
+  for(const x of [EL_X0-5,EL_X1+5]){g.fillStyle=E.f!='fechada'&&pisca?'#ff5a46':'#5a1f1a';g.beginPath();g.arc(x,Y-5,3,0,7);g.fill()}
+  dsViga(DS_X0,DS_X1,DS_VIGA);
+  dsParedes();
 }
 function dsPonteStage(){
   const Y=DS_POCO.y,p=dsPr();
