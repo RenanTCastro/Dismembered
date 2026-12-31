@@ -327,6 +327,16 @@ function dsBack(){
 }
 const dsImg=(k,x,y,w,h)=>{const p=ABATEART[k];if(p.img.complete)g.drawImage(p.img,x,y,w??p.w,h??p.h)};
 function dsRolo(cx,cy,giro,tam=1){const p=ABATEART.engrenagem;g.save();g.translate(cx,cy);g.rotate(giro);g.scale(tam,tam);dsImg('engrenagem',-p.w/2,-p.h/2);g.restore()}
+const DS_VIGA=36; /* altura da viga nos mapas com plataforma pendurada */
+/* viga de aço onde as correntes se prendem: pontas inteiras e o meio repetido até fechar o vão */
+function dsViga(x0,x1,y){
+  const p=ABATEART.viga,im=p.img;if(!im.complete)return;
+  const ponta=p.ponta/3,passo=p.passo/3;
+  g.imageSmoothingEnabled=true;
+  for(let x=x0+ponta;x<x1-ponta;x+=passo){const l=Math.min(passo,x1-ponta-x);g.drawImage(im,p.ini,0,l*3,im.height,x,y,l+.3,p.h)}
+  g.drawImage(im,0,0,p.ponta,im.height,x0,y,ponta,p.h);
+  g.drawImage(im,im.width-p.ponta,0,p.ponta,im.height,x1-ponta,y,ponta,p.h);
+}
 function dsCabo(x,y0,y1){g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.setLineDash([])}
 function dsParedes(){
   for(const [borda,lado] of [[DS_X0,-1],[DS_X1,1]]){const x=lado<0?borda-100:borda,Y=DS_POCO.y;
@@ -373,11 +383,11 @@ function dsElevStage(){
   dsPiso(-70,EL_X0,0);dsPiso(EL_X1,550,0);
   /* guias do elevador e a parada de cima */
   g.strokeStyle='rgba(150,160,170,.35)';g.lineWidth=1.5;g.setLineDash([5,4]);
-  for(const x of [EL_X0,EL_X1]){g.beginPath();g.moveTo(x,60);g.lineTo(x,Y);g.stroke()}
+  for(const x of [EL_X0,EL_X1]){g.beginPath();g.moveTo(x,DS_VIGA+13);g.lineTo(x,Y);g.stroke()}
   if(!aberto){g.strokeStyle='rgba(232,176,74,.45)';g.strokeRect(EL_X0+1,EL_ALTO,l-2,12)}
   g.setLineDash([]);
   /* a plataforma: viga de aço com faixa de perigo, puxada por dois cabos */
-  dsCabo(EL_X0+10,-100,E.y);dsCabo(EL_X1-10,-100,E.y);
+  dsCabo(EL_X0+10,DS_VIGA+8,E.y);dsCabo(EL_X1-10,DS_VIGA+8,E.y);
   g.fillStyle='#2c2f35';g.fillRect(EL_X0,E.y,l,13);g.fillStyle='#aeb6bc';g.fillRect(EL_X0,E.y,l,2);
   g.save();g.beginPath();g.rect(EL_X0,E.y+6,l,6);g.clip();g.fillStyle='#c9a227';
   for(let x=EL_X0-8;x<EL_X1;x+=14){g.beginPath();g.moveTo(x,E.y+12);g.lineTo(x+7,E.y+12);g.lineTo(x+13,E.y+6);g.lineTo(x+6,E.y+6);g.fill()}
@@ -385,6 +395,7 @@ function dsElevStage(){
   if(E.f=='aviso'){g.fillStyle=pisca?'rgba(224,57,43,.45)':'rgba(224,57,43,.18)';g.fillRect(EL_X0,E.y,l,13)}
   if(E.f=='alto'&&E.t<90&&pisca){g.fillStyle='rgba(232,176,74,.6)';g.fillRect(EL_X0,E.y,l,13)} /* vai descer */
   for(const x of [EL_X0-5,EL_X1+5]){g.fillStyle=E.f!='fechada'&&pisca?'#ff5a46':'#5a1f1a';g.beginPath();g.arc(x,Y-5,3,0,7);g.fill()}
+  dsViga(DS_X0,DS_X1,DS_VIGA);
   dsParedes();
 }
 function dsPonteStage(){
@@ -396,8 +407,8 @@ function dsPonteStage(){
     g.fillStyle=forte?'rgba(224,57,43,.34)':'rgba(224,57,43,.16)';g.fillRect(p.alvo-PR_MEIA,Y-PR_ALT,PR_MEIA*2,PR_ALT);
     g.strokeStyle='#ff6a55';g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(p.alvo-PR_MEIA,Y-PR_ALT,PR_MEIA*2,PR_ALT);g.setLineDash([])}
   /* trilho e carro */
-  const t0=DS_ZONAS[0]-18,t1=DS_ZONAS[2]+18;dsCabo(t0+4,-100,6);dsCabo(t1-4,-100,6);
-  g.fillStyle='#4a4e55';g.fillRect(t0,5,t1-t0,6);g.fillStyle='#777d86';g.fillRect(t0,5,t1-t0,1.5);
+  const t0=DS_ZONAS[0]-18,t1=DS_ZONAS[2]+18;dsCabo(t0+4,-66,6);dsCabo(t1-4,-66,6);
+  dsViga(t0,t1,1); /* o trilho é a própria viga */
   g.fillStyle='#c9a227';for(const z of DS_ZONAS)g.fillRect(z-.75,11,1.5,9);
   g.fillStyle='#2c2f35';g.fillRect(p.x-24,0,48,15);g.fillStyle='#8a9098';g.fillRect(p.x-18,3,4,4);g.fillRect(p.x+14,3,4,4);
   if(dsPrFundo(p)<=PR_ALTO+1)dsMaquina();
@@ -420,9 +431,10 @@ function dsStage(){
   if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),px,py+poco.h*de,poco.w,poco.h*(1-de))}
   for(const p of PLATS)if(p.fina){
     const l=p.x1-p.x0,a=ABATEART.ponte,w=l+6,h=a.h*w/a.w*.7,x=p.x0-3,y=p.y-h*.23,im=a.img;
-    g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,-100);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
+    g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,DS_VIGA+8);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
     if(im.complete)g.drawImage(im,0,0,im.width,im.height*.46,x,y,w,h*.46); /* sem a treliça, para não poluir */
   }
+  dsViga(DS_X0,DS_X1,DS_VIGA);
   const al=ABATEART.alavanca,ap=ABATEART.apoio,pivo=Y-ap.h*.65;
   for(const x of DS_ALAV){
     g.save();g.translate(x,pivo);g.rotate(.6*esteira);dsImg('alavanca',-al.w/2,-al.h*.9);g.restore();
