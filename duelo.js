@@ -200,7 +200,7 @@ function duSpend(a,v){
   a.stam-=v;a.rest=30;return true}
 /* arremesso do facão: quem joga fica só no soco até buscar */
 function duToss(a){
-  if(dsOn()&&(a.carga||a.cd<=0)&&dsInteract(a))return;
+  if(dsOn()&&(a.carga||a.leva||a.cd<=0)&&dsInteract(a))return;
   const k=a.weapon;
   if(k=='fist'||a.cd>0||a.down||a.out||a.hitstun||a.block&&!a.air||a.stun||V.over||V.intro)return;
   if(k=='grenade'){duAttack(a);return} /* jogar granada é o arremesso normal dela */
@@ -231,7 +231,7 @@ function duStepKnives(){
   }
 }
 function duAttack(a){
-  if(a.cd>0||a.down||a.out||a.hitstun||a.block&&!a.air||a.stun||V.over||V.intro)return;
+  if(a.cd>0||a.down||a.out||a.leva||a.hitstun||a.block&&!a.air||a.stun||V.over||V.intro)return;
   if(a.air)a.block=false;
   const k=a.weapon,my=duShoulder(a),ang=duAngle(a),cx=Math.cos(ang),sy=Math.sin(ang);a.cd=Math.round(ARMS[k].cd*(bracos(a)<2?1.4:1));
   if(k=='membro'){if(!duSpend(a,COST.fist))return;a.swing=SWING;a.combo=0;duSom('ar');duSom('ataque');return}
@@ -295,23 +295,24 @@ function duStepFighter(a){
   if(a.out){if(--a.out==0&&V.champion===null)arRespawn(a.i);else if(a.out<1)a.out=1;return}
   const k=a.i==1&&duCpu?(dsOn()?dsThink(a):duStage?arThink(a):duThink(a)):duPad[a.i];
   a.quer=!!k.duck;
+  if(a.preso){for(const n of ['cd','hurt','invul'])if(a[n]>0)a[n]--;dsPreso(a,k);return}
   for(const n of ['cd','shot','throwT','hurt','land','turn','stun','rest','tired','hang','takenT','safe','invul','hitstun','jbuf','coyote','drop','dashCd'])if(a[n]>0)a[n]--;
   const free=!V.intro&&!a.stun&&!a.hitstun,f0=a.c.face;
   const guard=!!(k.block||aimOf(a).guard);
   /* apertar a defesa no ar: avança com a guarda levantada, uma vez por pulo */
-  if(free&&(guard&&!a.prevBlock||k.blockTap)&&a.air&&!a.dash&&a.dashes<DASHES&&!a.swing&&duSpend(a,COST.dash)){
+  if(free&&!a.leva&&!dsCaido(a)&&(guard&&!a.prevBlock||k.blockTap)&&a.air&&!a.dash&&a.dashes<DASHES&&!a.swing&&duSpend(a,COST.dash)){
     a.dir=(k.right?1:0)-(k.left?1:0)||a.c.face;a.c.face=a.dir;a.dash=13;a.dashGuard=true;a.dashes++;a.vy=0;a.flip=0;a.cd=0;duSom('dash')}
   a.prevBlock=guard;k.blockTap=false;
   /* dash: no chão ou no ar, escapa dos golpes por um instante */
   const dash=k.dash&&!a.prevDash||k.dashTap;a.prevDash=!!k.dash;k.dashTap=false;
-  if(dash&&free&&!a.dashCd&&!a.dash&&!(a.air&&a.dashes>=DASHES)&&duSpend(a,COST.dash)){
+  if(dash&&free&&!a.leva&&!dsCaido(a)&&!a.dashCd&&!a.dash&&!(a.air&&a.dashes>=DASHES)&&duSpend(a,COST.dash)){
     a.dir=(k.right?1:0)-(k.left?1:0)||a.c.face;a.c.face=a.dir;a.dash=a.air?13:11;a.dashGuard=false;a.dashCd=24;a.invul=Math.max(a.invul,9);a.vx=0;a.flip=0;
     if(a.air){a.dashes++;a.vy=0}duDust(a.x-a.dir*8,a.y,8,a.dir);duSom('dash')}
   a.block=free&&bracos(a)>0&&(guard||a.dash>0&&a.dashGuard)&&a.stam>0&&!a.swing;
   if(a.block){a.stam=Math.max(0,a.stam-.25);if(!a.stam){a.block=false;a.stun=55}}
   else if(!a.stun&&!a.rest)a.stam=Math.min(100,a.stam+.6);
   a.duck=free&&!!k.duck&&!a.air&&!a.block&&!a.dash&&pernas(a)>0;
-  const want=free&&!a.duck&&!a.dash?((k.right?1:0)-(k.left?1:0))*(a.block?.8:2.2)*LENTO[pernas(a)]:0;
+  const want=free&&!a.duck&&!a.dash?((k.right?1:0)-(k.left?1:0))*(a.block?.8:2.2)*LENTO[pernas(a)]*(a.leva?.75:1):0;
   a.vx+=(want-a.vx)*(a.hitstun?.08:a.air?.38:.42);if(Math.abs(a.vx)<.12)a.vx=0;
   if(want&&!a.hurt)a.c.face=Math.sign(want);
   a.anim++;
@@ -327,7 +328,7 @@ function duStepFighter(a){
   /* pulo perdoa o dedo: vale um pouco antes de tocar o chão e um pouco depois de sair da beirada */
   if(k.jump&&!a.prevJump||k.jumpTap)a.jbuf=9;a.prevJump=!!k.jump;k.jumpTap=false;
   if(a.coyote&&a.jumps==1&&a.jbuf)a.jumps=0;
-  if(a.jbuf&&free&&!a.duck&&!a.block&&a.jumps<(duStage&&pernas(a)?4:2)){
+  if(a.jbuf&&free&&!a.duck&&!a.block&&a.jumps<(dsCaido(a)?1:duStage&&pernas(a)?4:2)){
     a.jbuf=0;a.coyote=0;a.air=true;a.vy=a.jumps?-8.4*Math.max(PULO[pernas(a)],.85):-7.9*PULO[pernas(a)];if(a.jumps){a.kx*=.3;a.dash=0} /* o pulo no ar também freia o arremesso */duSom('pulo');duDust(a.x,a.y,a.jumps?5:7);
     if(a.jumps)a.flip=.001;a.jumps++}
   /* abaixar numa plataforma fina faz descer por ela */

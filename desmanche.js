@@ -14,6 +14,41 @@ ARMS.membro={name:'Membro',cd:20};
 function dsPlats(){PLATS.splice(0,PLATS.length,...(dsOn()?DS_PLATS:DS_ARENA))}
 const dsItemX=()=>Math.random()<.5?rnd(30,180):rnd(300,450);
 
+/* ----- desmontado: não foge e pode ser agarrado ----- */
+const DS_SOLTA=6; /* apertos para se soltar */
+const dsCaido=a=>dsOn()&&(!pernas(a)||dsPerdidos(a)>=3);
+function dsMorre(a,texto){
+  const w=V.f[1-a.i];
+  if(a.preso){a.preso=false;w.leva=false}
+  a.out=1e9;a.kx=a.vx=a.vy=0;a.cola=0;shake=14;duSom('osso');duSom('dano');
+  V.msgs.push({t:120,x:240,y:110,c:TAGS[a.i],s:texto});
+  if(!V.over){V.over=170;V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria')}}
+}
+function dsLarga(a){const o=V.f[1-a.i];if(!a.leva)return;a.leva=false;o.preso=false;o.flip=0;o.air=true;o.vy=0;o.jumps=1}
+function dsAgarra(a){
+  const o=V.f[1-a.i];
+  if(!bracos(a)||a.carga||o.out||o.preso||!dsCaido(o)||Math.abs(o.x-a.x)>24||Math.abs(o.y-a.y)>34)return false;
+  a.leva=true;a.cd=10;o.preso=true;o.escapa=0;o.aperto=true;o.dash=o.swing=o.cola=0;o.block=false;duSom('pegar');
+  V.msgs.push({t:60,x:a.x,y:a.y-100,c:TAGS[a.i],s:'AGARROU!'});return true;
+}
+/* joga o corpo onde o mouse aponta; no teclado, para a frente */
+function dsArremessa(a){
+  const o=V.f[1-a.i],T=a.target;dsLarga(a);
+  o.x=a.x+a.c.face*10;o.y=a.y-52;
+  o.kx=T?clamp((T.x-o.x)/13.5,-9,9):a.c.face*5;o.vy=T?clamp((T.y-o.y)/24-4.5,-8,2):-3;o.hitstun=30;o.flip=.001;
+  a.throwT=15;a.cd=20;duSom('jogar');
+}
+/* preso: vai em cima de quem carrega e tenta se soltar apertando ataque ou pulo */
+function dsPreso(a,k){
+  const o=V.f[1-a.i],M=aimOf(a),aperta=!!(k.hit||k.jump);
+  if(o.out||!o.leva){a.preso=false;a.flip=0;return}
+  if(aperta&&!a.aperto||k.hitTap||k.jumpTap||M.click)a.escapa++;
+  a.aperto=aperta;k.hitTap=k.jumpTap=k.tossTap=k.dashTap=false;M.click=false;
+  a.x=o.x;a.y=o.y-50;a.vx=a.vy=a.kx=0;a.air=false;a.flip=Math.PI/2;a.invul=2;a.anim++;
+  if(a.escapa>=DS_SOLTA){dsLarga(o);a.invul=30;a.vy=-5;a.kx=-o.c.face*4;o.stun=30;duSom('soco');V.msgs.push({t:60,x:a.x,y:a.y-50,c:TAGS[a.i],s:'SOLTOU!'})}
+  duPose(a);
+}
+
 /* ----- membro solto como objeto ----- */
 function dsGib(a,m,pts){
   const [n1,n2]=MEMBRO[m],u=a.c.parts[n1],l=a.c.parts[n2],[A,B,C]=pts.map(p=>P(p[0],p[1])),c={face:a.c.face};
@@ -30,7 +65,9 @@ function dsSoltaCarga(a,vx=0,vy=0){
 }
 /* E: pega um membro do chão, joga o que está na mão ou puxa a alavanca. true = a tecla já foi usada */
 function dsInteract(a){
-  if(a.down||a.out||a.stun||a.hitstun||V.over||V.intro)return true;
+  if(a.down||a.out||a.preso||a.stun||a.hitstun||V.over||V.intro)return true;
+  if(a.leva){dsArremessa(a);return true}
+  if(dsAgarra(a))return true;
   if(a.carga){
     /* cai onde o mouse aponta (as contas compensam o atrito do ar); no teclado, um arremesso curto para a frente */
     const h=a.c.parts[a.lost.armF?'farmB':'farmF'].b,T=a.target;
@@ -61,8 +98,8 @@ function dsRecoloca(a){
 function dsSangraPoco(x,n){bleed(x,DS_POCO.y+28,n,rnd(-1,1),-6,3.2);shake=Math.max(shake,6)}
 /* caiu no triturador: inteiro ou quase, ele arranca um membro e cospe de volta; já desmontado, leva o tronco */
 function dsTritura(a){
-  const w=V.f[1-a.i];
   if(a.carga)dsSoltaCarga(a);
+  dsLarga(a);
   dsSangraPoco(a.x,90);duSom('osso');duSom('membro');
   const perdidos=dsPerdidos(a);
   if(perdidos<2){
@@ -71,15 +108,15 @@ function dsTritura(a){
     const lado=a.x<240?-1:1;a.y=DS_POCO.y-4;a.vy=-9;a.vx=0;a.kx=lado*4.5;a.air=true;a.jumps=1;a.invul=50;a.hitstun=14;a.pct=30*dsPerdidos(a);
     V.msgs.push({t:80,x:240,y:120,c:TAGS[a.i],s:'O TRITURADOR PEGOU '+(m[0]=='a'?'UM BRAÇO!':'UMA PERNA!')});
     return}
-  a.out=1e9;a.kx=a.vx=a.vy=0;a.cola=0;shake=14;duSom('granada');dsSangraPoco(a.x,160);
-  V.msgs.push({t:120,x:240,y:110,c:TAGS[a.i],s:'TRITURADO!'});
-  if(!V.over){V.over=170;V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria')}}
+  duSom('granada');dsSangraPoco(a.x,160);dsMorre(a,'TRITURADO!');
 }
 function dsStep(){
   const passo=V.intro?0:.3*V.esteira; /* parada até o "LUTEM!" */
   for(const a of V.f){
     if(a.out||a.down)continue;
     if(a.carga&&!bracos(a))dsSoltaCarga(a);
+    if(a.leva&&(!bracos(a)||a.stun||a.hurt))dsLarga(a);
+    if(a.preso)continue;
     const p=!a.air&&arUnder(a.x,a.y-2);/* empurra o lutador só até perto da borda: quem joga ele no poço é o adversário */
     if(p&&p.esteira){const para=p.esteira>0?DS_POCO.x0-16:DS_POCO.x1+16,x=a.x+passo*p.esteira;
       if((para-a.x)*(para-x)>0||(x-a.x)*(para-a.x)>0&&Math.abs(para-a.x)>Math.abs(passo)){a.x=x;duPose(a)}}
@@ -109,13 +146,19 @@ function dsStep(){
 function dsThink(a){
   const o=V.f[1-a.i],vazio={left:false,right:false,jump:false,duck:false,hit:false,block:false};
   if(a.down||V.over||V.intro)return vazio;
+  if(a.preso){vazio.hit=frame%16<2;return vazio}
   let k=vazio,alvo=null;
   const longe=Math.abs(o.x-a.x)>70||o.out;
   const meu=V.gibs.find(G=>G.who==a.i),dele=V.gibs.find(G=>G.who!=a.i&&Math.abs(G.pts[1].x-a.x)<130&&Math.abs(G.pts[1].y-a.y)<30);
   const colado=!o.out&&Math.abs(o.x-a.x)<34&&Math.abs(o.y-a.y)<30;
   if(a.carga&&colado){a.c.face=Math.sign(o.x-a.x)||1;a.aim=null;k.hit=!a.prev;if(a.carga.who!=a.i)return k}
   if(a.carga&&a.carga.who!=a.i&&!a.air&&a.x>DS_POCO.x0&&a.x<DS_POCO.x1){a.aim=Math.PI/2;a.target={x:a.x,y:240};k.toss=!a.prevToss;return k} /* de cima do poço é só soltar */
-  if(a.carga){
+  if(a.leva){
+    const borda=a.x<240?DS_POCO.x0-14:DS_POCO.x1+14,perto=Math.abs(a.x-borda)<14||a.x>DS_POCO.x0&&a.x<DS_POCO.x1;
+    if(perto&&!a.air){a.c.face=a.x<240?1:-1;a.target={x:240,y:235};a.aim=Math.atan2(30,240-a.x);k.toss=!a.prevToss}else alvo=borda}
+  else if(dsCaido(o)&&!o.out&&!a.carga&&bracos(a)){
+    if(Math.abs(o.x-a.x)<20&&Math.abs(o.y-a.y)<30)k.toss=!a.prevToss;else{alvo=o.x;if(o.y<a.y-30&&!a.air&&Math.random()<.1)k.jump=!a.prevJump}}
+  else if(a.carga){
     if(a.carga.who==a.i){k.duck=longe;alvo=longe?null:a.x<240?40:440}
     else{const borda=a.x<240?DS_POCO.x0-14:DS_POCO.x1+14;alvo=borda;
       if(Math.abs(a.x-borda)<12&&!a.air){a.c.face=a.x<240?1:-1;a.target={x:240,y:232};a.aim=Math.atan2(30,240-a.x);k.toss=!a.prevToss;alvo=null}}}
@@ -181,7 +224,8 @@ function dsStage(){
 /* dicas na tela e a barra de recolocar */
 function dsHud(){
   g.textAlign='center';g.font='bold 7px monospace';g.fillStyle='rgba(0,0,0,.55)';g.fillRect(82,40,316,11);
-  g.fillStyle='#e8ddc4';g.fillText('E: pegar/jogar membro e alavanca  •  parado, segure S para recolocar o seu',240,48);
+  g.fillStyle='#e8ddc4';g.fillText('E: pegar membro, alavanca ou o adversário desmontado  •  S parado: recolocar',240,48);
+  for(const a of V.f)if(a.preso){const [x,y]=arScreen(a.x,a.y-40);g.fillStyle=frame%30<15?'#ffd479':'#fff';g.fillText('APERTE ATAQUE!',x,y)}
   for(const a of V.f)if(a.cola){const [x,y]=arScreen(a.x,a.y-88);g.fillStyle='#14161b';g.fillRect(x-17,y,34,6);g.fillStyle='#9be28a';g.fillRect(x-16,y+1,32*a.cola/DS_COLAR,4)}
   g.textAlign='left';
 }
@@ -189,12 +233,12 @@ function dsHud(){
 /* ----- online: a posição dos membros vem de quem criou a sala ----- */
 const DS_NOMES=Object.keys(MEMBRO);
 const dsLinha=G=>[G.who,DS_NOMES.indexOf(G.m),...G.pts.flatMap(p=>[Math.round(p.x),Math.round(p.y)])];
-const dsFoto=()=>({e:V.esteira,c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),p:V.f.map(a=>a.cola|0),g:V.gibs.slice(0,8).map(dsLinha)});
+const dsFoto=()=>({e:V.esteira,r:V.f.map(a=>[a.preso?1:0,a.leva?1:0]),c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),p:V.f.map(a=>a.cola|0),g:V.gibs.slice(0,8).map(dsLinha)});
 function dsAplica(s){
   if(!s)return;
   V.esteira=s.e<0?-1:1;
   const faz=([who,m,...n])=>V.f[who]&&DS_NOMES[m]?dsGib(V.f[who],DS_NOMES[m],[[n[0]||0,n[1]||0],[n[2]||0,n[3]||0],[n[4]||0,n[5]||0]]):null;
   V.gibs=(s.g||[]).map(faz).filter(Boolean);
-  V.f.forEach((a,i)=>{const c=s.c&&s.c[i];a.cola=s.p&&s.p[i]|0;
+  V.f.forEach((a,i)=>{const c=s.c&&s.c[i],r=s.r&&s.r[i]||[];a.cola=s.p&&s.p[i]|0;a.preso=!!r[0];a.leva=!!r[1];
     if(!c)a.carga=null;else if(!a.carga||a.carga.who!=c[0]||a.carga.m!=DS_NOMES[c[1]]){a.carga=faz(c)}});
 }
