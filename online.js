@@ -5,7 +5,7 @@
    jogador {s:sala, r:'j', c, t:hora de entrada, in:controles}
    plateia {s:sala, r:'w'} */
 let room,netPeers=[],netSig='',netAviso='';
-const ARMAS=['fist','blade','pistol','shotgun','grenade'],MBIT={armF:1,armB:2,legF:4,legB:8};
+const ARMAS=['fist','blade','pistol','shotgun','grenade','membro'],MBIT={armF:1,armB:2,legF:4,legB:8};
 const CAMPOS=['x','y','vx','vy','air','anim','phase','swing','combo','shot','throwT','hurt','land','turn','duck','block','stun','flip','dash','dashGuard','safe','invul','out','tired','pct','stam','ammo','aim','hasBlade'];
 const DESCE=['swing','shot','throwT','hurt','land','turn','dash'];
 const r2=v=>typeof v=='number'?Math.round(v*100)/100:v===true?1:v===false?0:v;
@@ -70,7 +70,7 @@ const mandaDireto=m=>{const d=duNet.rtc&&duNet.rtc.dc;if(d&&d.readyState=='open'
 let partida=0,vAtual=null;
 function foto(){
   if(V!==vAtual){vAtual=V;partida++}
-  const st={m:partida,q:quadro,mp:duMap,p:duPick.slice(),g:duNet.p2,sc:V.score,ch:V.champion,ov:V.over,it:V.intro,
+  const st={m:partida,q:quadro,ds:dsOn()?dsFoto():0,mp:duMap,p:duPick.slice(),g:duNet.p2,sc:V.score,ch:V.champion,ov:V.over,it:V.intro,
     f:V.f.map(a=>[...CAMPOS.map(k=>r2(a[k])),a.c.face,ARMAS.indexOf(a.weapon),Object.keys(MBIT).reduce((n,m)=>n|(a.lost[m]?MBIT[m]:0),0)]),
     i:V.items.slice(0,5).map(o=>[ARMAS.indexOf(o.k),r2(o.x),r2(o.y),r2(o.landed)]),
     k:V.knives.slice(0,4).map(o=>[ARMAS.indexOf(o.k),r2(o.x),r2(o.y),r2(o.rot),r2(o.stuck),o.who]),
@@ -83,16 +83,19 @@ function foto(){
 function aplica(st){
   if(!st||!Array.isArray(st.f)||st.f.length!=2||!Array.isArray(st.p))return;
   const N=duNet;
+  const mapa=['porto','abate'].includes(st.mp)?st.mp:'floresta';
+  if(mapa!==duMap){duMap=mapa;N.partida=null}
   if(st.m!==N.partida){
     N.partida=st.m;duPick[0]=charOk(st.p[0]);duPick[1]=charOk(st.p[1]);duNewMatch();
     N.visto=Math.max(0,...(st.e||[]).map(e=>e[0]));
   }
-  N.p2=st.g;if(st.mp&&st.mp!==duMap){duMap=st.mp=='porto'?'porto':'floresta';duUi()}V.score=st.sc;V.champion=st.ch;V.over=st.ov;V.intro=st.it;
+  N.p2=st.g;V.score=st.sc;V.champion=st.ch;V.over=st.ov;V.intro=st.it;
   st.f.forEach((d,i)=>{
     let a=V.f[i];const o={};CAMPOS.forEach((k,j)=>o[k]=d[j]);
     const n=CAMPOS.length,face=d[n]<0?-1:1,arma=ARMAS[d[n+1]]||'blade',bits=d[n+2]|0;
     const voltou=a.out>0&&!o.out,inteiro=Object.keys(MBIT).some(m=>a.lost[m]&&!(bits&MBIT[m]));
-    if(voltou||inteiro){a=V.f[i]=duFighter(i);a.tx=undefined}
+    if(voltou||inteiro&&!dsOn()){a=V.f[i]=duFighter(i);a.tx=undefined}
+    else if(inteiro)for(const m in MBIT)if(a.lost[m]&&!(bits&MBIT[m]))dsCola(a,m);
     for(const m in MBIT)if(bits&MBIT[m]&&!a.lost[m])duLose(a,m,0);
     const novo=a.tx===undefined||Math.abs(o.x-a.x)>70||Math.abs(o.y-a.y)>70;
     a.tx=num(o.x);a.ty=num(o.y);if(novo){a.x=a.tx;a.y=a.ty}
@@ -105,6 +108,7 @@ function aplica(st){
   V.knives=(st.k||[]).map(([k,x,y,rot,s,who])=>({k:ARMAS[k],x,y,rot,stuck:!!s,who:who?1:0,live:false}));
   V.shots=(st.h||[]).map(([x,y,vx,vy,e])=>({x,y,vx,vy,k:e?'shotgun':'pistol'}));
   V.nades=(st.n||[]).map(([x,y,vx,t])=>({x,y,vx,t}));
+  if(dsOn())dsAplica(st.ds);
   for(const e of st.e||[])if(e[0]>N.visto){N.visto=e[0];repete(e)}
 }
 

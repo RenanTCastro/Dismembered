@@ -38,12 +38,13 @@ function duFighter(i){
   const sh=P(x,y0-52);c.parts.uarmF.a=sh;c.parts.uarmB.a=sh;
   /* a cabeça tem ponto próprio, para assentar no colarinho */
   const neck=P(x,y0-58);c.parts.head.a=neck;
-  return{i,c,sh,x,y:y0,vx:0,vy:0,kx:0,air:false,jumps:0,hp:100,stam:100,rest:0,tired:0,block:false,stun:0,weapon:'blade',hasBlade:true,prevToss:false,dash:0,dashes:0,dashGuard:false,dashCd:0,prevDash:false,lost:{},ferido:{},bleedT:0,neck,pct:0,out:0,invul:0,hitstun:0,jbuf:0,coyote:0,drop:0,dropP:null,prevDuck:false,taken:0,takenT:0,safe:0,hang:0,dir:1,prevBlock:false,ammo:0,cd:0,swing:0,combo:0,shot:0,throwT:0,hurt:0,land:0,turn:0,
+  return{i,c,sh,x,y:y0,vx:0,vy:0,kx:0,air:false,jumps:0,hp:100,stam:100,rest:0,tired:0,block:false,stun:0,weapon:'blade',hasBlade:true,prevToss:false,dash:0,dashes:0,dashGuard:false,dashCd:0,prevDash:false,carga:null,cola:0,quer:false,lost:{},ferido:{},bleedT:0,neck,pct:0,out:0,invul:0,hitstun:0,jbuf:0,coyote:0,drop:0,dropP:null,prevDuck:false,taken:0,takenT:0,safe:0,hang:0,dir:1,prevBlock:false,ammo:0,cd:0,swing:0,combo:0,shot:0,throwT:0,hurt:0,land:0,turn:0,
     flip:0,phase:0,anim:rnd(0,60),aim:null,target:null,duck:false,down:false,prev:false,prevJump:false,face0:i?-1:1,rig:null,headV:0,trail:[],
     ai:{wait:30,duck:0,jump:false},state:'idle'};
 }
 function duNewRound(){
   people=[];drops=[];tips=[];fx=[];bombs=[];bl.clearRect(0,0,W,H);
+  dsPlats();V.esteira=1;
   V.f=[duFighter(0),duFighter(1)];V.items=[];V.knives=[];V.gibs=[];V.msgs=[];V.shots=[];V.nades=[];V.vfx=[];V.pocas=[];V.dust=[];V.sparks=[];V.stop=0;V.drop=20;V.over=0;V.intro=70;Object.assign(arCam,{x:240,y:130,z:.8});
   V.f.forEach(duPose);
 }
@@ -164,10 +165,11 @@ function duStrike(a,x,y,dmg,vx,vy,kind){
     V.stop=Math.max(V.stop,6);shake=Math.max(shake,4);V.sparks.push({x,y,t:9,a:rnd(0,6),big:true});
     V.msgs.push({t:70,x:a.x,y:duTop(a)-18,c:TAGS[a.i],s:'TONTO!'});duSom('tonto');return}
   if(kind!='fist')duFx('jato',x,y,Math.atan2(-.25,vx<0?-1:1),clamp(.5+dmg/40,.6,1.15));
-  if(kind=='blade'||kind=='knife')duSom('corte');else if(kind=='fist')duSom('soco');
+  if(kind=='blade'||kind=='knife')duSom('corte');else if(kind=='fist'||kind=='clube')duSom('soco');
   if(dmg>=8)duSom('dano');
   const q=duNearest(a,x,y),dano=dmg*(q.name=='head'?1.35:1);
-  if(duStage)a.pct+=dano;else a.hp-=dano;
+  if(dsOn())a.pct=30*dsPerdidos(a); /* sem membros, voa mais longe */
+  else if(duStage)a.pct+=dano;else a.hp-=dano;
   if(kind!='fist'&&kind!='thrown')wound(q,x,y,kind=='blade'?4:3);
   bleed(x,y,30+dmg*2.5,vx*2.2,vy-1,2);bleed(x,y,12+dmg,-vx*.6,-2.2,1.2); /* jato para frente e respingo para cima */shake=Math.max(shake,2+dmg/12);
   if(duStage)arLaunch(a,dmg,vx);else a.kx=clamp(a.kx+vx*(kind=='blade'?1.5:.9),-7,7);
@@ -198,6 +200,7 @@ function duSpend(a,v){
   a.stam-=v;a.rest=30;return true}
 /* arremesso do facão: quem joga fica só no soco até buscar */
 function duToss(a){
+  if(dsOn()&&(a.carga||a.cd<=0)&&dsInteract(a))return;
   const k=a.weapon;
   if(k=='fist'||a.cd>0||a.down||a.out||a.hitstun||a.block&&!a.air||a.stun||V.over||V.intro)return;
   if(k=='grenade'){duAttack(a);return} /* jogar granada é o arremesso normal dela */
@@ -231,6 +234,7 @@ function duAttack(a){
   if(a.cd>0||a.down||a.out||a.hitstun||a.block&&!a.air||a.stun||V.over||V.intro)return;
   if(a.air)a.block=false;
   const k=a.weapon,my=duShoulder(a),ang=duAngle(a),cx=Math.cos(ang),sy=Math.sin(ang);a.cd=Math.round(ARMS[k].cd*(bracos(a)<2?1.4:1));
+  if(k=='membro'){if(!duSpend(a,COST.fist))return;a.swing=SWING;a.combo=0;duSom('ar');duSom('ataque');return}
   if(k=='blade'){if(!duSpend(a,a.air?COST.air:COST.blade))return;a.swing=SWING;a.combo=(a.combo+1)%3;a.trail=[];duSom('ar');if(Math.random()<.6)duSom('ataque');return}
   if(k=='fist'){if(!duSpend(a,COST.fist))return;a.swing=SWING;a.combo=2;noise(.06,.2);duSom('ataque');return}
   a.ammo--;
@@ -289,7 +293,8 @@ function duThink(a){
 function duStepFighter(a){
   if(a.down){stepPerson(a.c);return}
   if(a.out){if(--a.out==0&&V.champion===null)arRespawn(a.i);else if(a.out<1)a.out=1;return}
-  const k=a.i==1&&duCpu?(duStage?arThink(a):duThink(a)):duPad[a.i];
+  const k=a.i==1&&duCpu?(dsOn()?dsThink(a):duStage?arThink(a):duThink(a)):duPad[a.i];
+  a.quer=!!k.duck;
   for(const n of ['cd','shot','throwT','hurt','land','turn','stun','rest','tired','hang','takenT','safe','invul','hitstun','jbuf','coyote','drop','dashCd'])if(a[n]>0)a[n]--;
   const free=!V.intro&&!a.stun&&!a.hitstun,f0=a.c.face;
   const guard=!!(k.block||aimOf(a).guard);
@@ -352,12 +357,12 @@ function duStepFighter(a){
     const step=SWING-a.swing;
     if(step==HIT_AT-4){if(!a.air)a.kx=clamp(a.kx+a.c.face*3.2,-7,7);noise(.1,.4);snd(340,.07,.2,'triangle')}
     if(step==HIT_AT-2){const o=V.f[1-a.i],f=a.c.face,ang=duAngle(a);
-      const soco=a.weapon=='fist';if(soco&&!bracos(a)&&!a.air)a.kx+=f*2;
+      const soco=a.weapon=='fist',clube=a.weapon=='membro';if(soco&&!bracos(a)&&!a.air)a.kx+=f*2;
       const alturas=a.air?[0,-16,16]:[0];
       acerto:for(let r=8;r<=(soco?22:38);r+=6)for(const dy of alturas){const x=a.x+Math.cos(ang)*r,y=duShoulder(a)+2+Math.sin(ang)*r*.8+dy;
         if(!duHits(o,x,y,soco?5:7))continue;
         const hp=o.hp,pct=o.pct,defendeu=o.block&&f*o.c.face<0;
-        duStrike(o,x,y,soco?6:a.combo==2?19:15,f*(soco?2:3),-1,soco?'fist':'blade');snd(soco?140:220,.08,.5,'triangle');
+        duStrike(o,x,y,soco?6:clube?14:a.combo==2?19:15,f*(soco?2:3),-1,soco?'fist':clube?'clube':'blade');snd(soco?140:220,.08,.5,'triangle');
         if(a.air&&!defendeu&&(duStage?o.pct>pct&&o.pct<55:o.hp<hp)&&!o.down&&!o.safe){a.dash=0;a.vy=-2.1;a.hang=o.hang=30;a.cd=Math.min(a.cd,5);a.kx=f*1.2;o.kx=f*1.2;
           if(!o.air){o.air=true;o.y-=1}o.vy=-2.3;o.flip=0;o.dash=0}
         break acerto}}
@@ -375,7 +380,7 @@ function duUpdate(){
   V.f.forEach(duStepFighter);
   /* itens caindo do céu */
   if(!V.intro&&!V.over&&--V.drop<=0){V.drop=Math.round(rnd(140,260));
-    if(V.items.length<3)V.items.push({k:pick(['pistol','pistol','shotgun','grenade']),x:duStage?(Math.random()<.7?rnd(90,390):pick([18,462])+rnd(-30,30)):rnd(50,430),y:duStage?-90:-12,landed:false,life:900})}
+    if(V.items.length<3)V.items.push({k:pick(['pistol','pistol','shotgun','grenade']),x:dsOn()?dsItemX():duStage?(Math.random()<.7?rnd(90,390):pick([18,462])+rnd(-30,30)):rnd(50,430),y:duStage?-90:-12,landed:false,life:900})}
   for(let i=V.items.length-1;i>=0;i--){const it=V.items[i],gy=duGround(it.x,it.y+4)-6;
     if(it.y>BLAST.y1){V.items.splice(i,1);continue}
     if(!it.landed){it.y+=2;if(it.y>=gy){it.y=gy;it.landed=true;noise(.06,.3)}}
@@ -384,6 +389,7 @@ function duUpdate(){
     if(--it.life<=0)V.items.splice(i,1)}
   duStepKnives();
   duStepGibs();
+  if(dsOn())dsStep();
   for(let i=V.shots.length-1;i>=0;i--){const s=V.shots[i],o=V.f[1-s.who];let gone=false;
     for(let n=0;n<3&&!gone;n++){s.x+=s.vx/3;s.y+=s.vy/3;if(duHits(o,s.x,s.y)){duStrike(o,s.x,s.y,s.dmg,Math.sign(s.vx)*2.4,0,s.k);gone=true}}
     const chao=!gone&&(duStage?PLATS.some(p=>!p.fina&&s.x>=p.x0&&s.x<=p.x1&&s.y>=p.y&&s.y<p.y+16):s.y>groundY(s.x));
@@ -422,6 +428,7 @@ function duCano(a,k){
   return[h.x+f*(c*mx-s*my),h.y+s*mx+c*my,Math.atan2(s,f*c)];
 }
 function duDrawHeld(a){
+  if(a.weapon=='membro'){if(!a.down)dsDrawCarga(a);return}
   if(a.down||a.weapon=='fist')return;
   const mao=a.c.parts[a.lost.armF?'farmB':'farmF'],h=mao.b,e=mao.a,f=a.c.face;
   if(a.weapon!='blade'){
@@ -476,7 +483,8 @@ function duDraw(){
   if(duAim.on&&!V.f[0].down){const x=duAim.x|0,y=duAim.y|0;for(const [c,d] of [['#14161b',1],['#ffd479',0]]){R(c,x-7+d,y+d,4,1);R(c,x+4+d,y+d,4,1);R(c,x+d,y-7+d,1,4);R(c,x+d,y+4+d,1,4)}}
   if(duStage){g.restore();arFront();arOffscreen()}
   duHud();
-  if(V.intro>0)text(V.intro>22?'PREPARAR...':'LUTEM!',240,110,22,'#ffd479');
+  if(dsOn())dsHud();
+  if(V.intro>0){text(V.intro>22?'PREPARAR...':'LUTEM!',240,110,22,'#ffd479');if(dsOn())text('JOGUE O OUTRO NO TRITURADOR',240,126,9,'#e8ddc4')}
   if(!duStage&&V.over>0&&V.over<150){const w=V.f.find(a=>!a.down);text(w?w.c&&look(w.i).name+' LEVOU O ROUND':'EMPATE',240,110,18,w?TAGS[w.i]:'#fff')}
   if(V.champion!==null&&V.over<0){R('rgba(10,10,16,.6)',0,86,W,64);text(look(V.champion).name+' VENCEU',240,118,22,TAGS[V.champion]);text('Clique em "Nova luta"',240,138,9,'#fff')}
   g.restore();

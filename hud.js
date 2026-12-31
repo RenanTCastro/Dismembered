@@ -32,7 +32,7 @@ function duHud(){
     g.restore();
     T(a.i&&duCpu?L.name+' (PC)':L.name,129,58,16,L.tag);
     /* barra principal: dano acumulado na arena, vida no chão; cortada sem esticar */
-    const f=clamp(duStage?a.pct/150:a.hp/100,0,1),bx=X(131,222),full=214;
+    const f=clamp(dsOn()?(4-dsPerdidos(a))/4:duStage?a.pct/150:a.hp/100,0,1),bx=X(131,222),full=214;
     hudImg('barra'+i,bx,64);
     if(f>0){const p=HUDART['cheio'+i],w=full*f;if(p.img.complete)g.drawImage(p.img,r?p.img.width*(1-f):0,0,p.img.width*f,p.img.height,r?bx+4+full-w:bx+4,67,w,10)}
     /* fôlego */
@@ -41,7 +41,8 @@ function duHud(){
     if(s>0&&p.img.complete)g.drawImage(p.img,0,0,p.img.width*s,p.img.height,r?1280-133-214*s:133,82,214*s,8);
     if(cansado){g.fillStyle='rgba(235,70,50,.85)';g.fillRect(X(133,214*s),83,214*s,6)}
     for(let n=0;n<WIN;n++){const viva=duStage?n<WIN-V.score[1-i]:n<V.score[i];hudImg(viva?'vida'+i:'gasta',X(132+n*19,15),93)}
-    if(duStage){hudImg('placa'+i,X(350,80),53);hudTxt(Math.round(a.pct)+'%',X(350,80)+40,81,a.pct>=100?22:24,a.pct>100?'#ff6a50':a.pct>55?'#ffb060':'#f4efe2','center')}
+    if(dsOn()){hudImg('placa'+i,X(350,80),53);hudTxt(4-dsPerdidos(a)+'/4',X(350,80)+40,81,22,dsPerdidos(a)>1?'#ff6a50':'#f4efe2','center')}
+    else if(duStage){hudImg('placa'+i,X(350,80),53);hudTxt(Math.round(a.pct)+'%',X(350,80)+40,81,a.pct>=100?22:24,a.pct>100?'#ff6a50':a.pct>55?'#ffb060':'#f4efe2','center')}
     /* item equipado: quadro grande logo abaixo do painel */
     const cx=r?1280-42:42;g.save();g.translate(cx,121);g.scale(SLOT_K,SLOT_K);g.translate(-cx,-121);
     const sx=X(42,96);hudImg('slot',sx,121);

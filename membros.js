@@ -9,7 +9,7 @@ function duLose(a,m,vx){
   const Q=a.c.parts,[n1,n2]=MEMBRO[m],u=Q[n1],l=Q[n2],old=u.a,copy=p=>{const q=P(p.x,p.y);q.ox=p.x-vx*.7-rnd(-1,1);q.oy=p.y+rnd(2,4);return q};
   const A=copy(u.a),B=copy(u.b),C=copy(l.b),c={face:a.c.face};
   const gu={...u,a:A,b:B,c},gl={...l,a:B,b:C,c};
-  V.gibs.push({parts:[gu,gl],pts:[A,B,C],l1:u.len,l2:l.len,t:900});if(V.gibs.length>10)V.gibs.shift();
+  V.gibs.push({who:a.i,m,parts:[gu,gl],pts:[A,B,C],l1:u.len,l2:l.len,t:dsOn()?1e9:900});if(V.gibs.length>10)V.gibs.shift();
   stump(gu,false);stump(Q[m[0]=='a'?'torso':'pelvis'],false);
   u.gone=u.cut=l.gone=l.cut=true;a.lost[m]=true;a.bleedT=150;a.bleedAt=m[0]=='a'?'torso':'pelvis';
   if(mode=='duelo')duFxLocal('estouro',old.x,old.y);
@@ -26,7 +26,7 @@ function duDrop(a){
 }
 /* quanto cada golpe machuca um membro; com APANHADO ele solta no próximo tiro que o acerte.
    Pistola: 4 tiros. Escopeta: cada chumbo vale meio, então um disparo cheio quase arranca. Facão também conta. */
-const APANHADO=4,FERE={pistol:1,shotgun:.5,blade:1.5,knife:2,fist:.5};
+const APANHADO=4,FERE={pistol:1,shotgun:.5,blade:1.5,knife:2,fist:.5,clube:1.5};
 /* tiro no tronco pega o braço da frente dele, e no quadril a perna: vai sempre no mais machucado */
 function duMembro(a,nome){
   const sobra=Object.keys(MEMBRO).filter(m=>!a.lost[m]),direto=sobra.find(m=>MEMBRO[m].includes(nome));
@@ -36,7 +36,8 @@ function duMembro(a,nome){
 }
 /* lâmina e granada arrancam por sorte, com o dono já machucado; tiro só arranca membro muito apanhado */
 function duMaim(a,q,vx,kind){
-  const m=duMembro(a,q.name);if(m&&FERE[kind])a.ferido[m]=(a.ferido[m]||0)+FERE[kind];
+  const m=duMembro(a,q.name),peso=dsOn()&&kind=='grenade'?4:FERE[kind];if(m&&peso)a.ferido[m]=(a.ferido[m]||0)+peso;
+  if(dsOn()){if(m&&a.ferido[m]>=APANHADO)duLose(a,m,vx);return} /* no desmanche não tem sorte: é membro muito apanhado */
   if(kind=='pistol'||kind=='shotgun'){if(m&&a.ferido[m]>=APANHADO)duLose(a,m,vx);return}
   const chance={blade:.3,knife:.6,grenade:.45}[kind];
   if(!chance||(duStage?a.pct<40:a.hp>70)||Math.random()>chance)return;
@@ -48,7 +49,7 @@ function duStepGibs(){
     for(const p of G.pts){const vx=(p.x-p.ox)*.98,vy=(p.y-p.oy)*.98;p.ox=p.x;p.oy=p.y;p.x+=vx;p.y+=vy+.25}
     for(let n=0;n<3;n++){
       for(const [p,q,len] of [[G.pts[0],G.pts[1],G.l1],[G.pts[1],G.pts[2],G.l2]]){const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,k=(d-len)/d/2;p.x+=dx*k;p.y+=dy*k;q.x-=dx*k;q.y-=dy*k}
-      for(const p of G.pts){const gy=duGround(p.x,p.oy);if(p.y>gy-2&&p.oy<=gy+2){p.y=gy-2;p.ox=p.x-(p.x-p.ox)*.6}}}
+      for(const p of G.pts){const gy=duGround(p.x,p.oy-5);if(p.y>gy-2&&p.y>=p.oy&&p.oy<=gy+5){p.y=gy-2;p.ox=p.x-(p.x-p.ox)*.6}}}
   }
   for(let i=V.msgs.length-1;i>=0;i--){const m=V.msgs[i];m.y-=.4;if(--m.t<=0)V.msgs.splice(i,1)}
   for(const a of V.f)if(a.bleedT>0&&!a.down&&!a.out){a.bleedT--;if(a.bleedT%5==0){const p=a.c.parts[a.bleedAt].b;bleed(p.x,p.y,4,-a.c.face,-.5,.8)}}
