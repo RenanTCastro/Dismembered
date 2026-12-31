@@ -12,7 +12,7 @@ function duSomLocal(k){
   const l=somBuf[k],agora=performance.now();
   if(!l||!l.length||agora-(somQuando[k]||0)<70)return; /* os chumbos da escopeta não empilham o mesmo som */
   somQuando[k]=agora;
-  const s=ac.createBufferSource(),vol=ac.createGain();s.buffer=pick(l);s.playbackRate.value=rnd(.95,1.05);vol.gain.value=SONS[k].v*.8;s.connect(vol);vol.connect(ac.destination);s.start();
+  const s=ac.createBufferSource(),vol=ac.createGain();s.buffer=pick(l);s.playbackRate.value=rnd(.95,1.05);vol.gain.value=SONS[k].v*.8;s.connect(vol);vol.connect(saida());s.start();
 }
 function duSom(k){duSomLocal(k)}
 /* os navegadores só liberam áudio depois de um toque ou tecla: carrega ali */

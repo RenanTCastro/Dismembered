@@ -34,6 +34,7 @@ button.on{background:#8d1f1f;border-color:#d55;color:#fff}
 .cols{display:flex;flex-wrap:wrap;gap:6px;text-align:left}.cols>div{flex:1 1 300px;height:84px;overflow-y:auto;background:#1b1e24;border:1px solid #333a44;padding:4px 8px}#asks .ok{color:#8fdc8f}
 small{color:#7d8591;text-align:center;padding:0 8px}
 body.cheia #duelo{position:fixed;right:6px;bottom:6px;width:auto;max-width:60vw;justify-content:flex-end;gap:4px;z-index:5;opacity:.6}
+.volume{display:flex;align-items:center;gap:6px}.volume input{width:90px;accent-color:#e0a93a;cursor:pointer;margin:0}.volume output{min-width:4ch}
 body.cheia #duelo:hover{opacity:1}body.cheia #duelo #net{margin:0}body.cheia #duelo .row{margin:0}
 </style>
 </head>
@@ -70,7 +71,7 @@ body.cheia #duelo:hover{opacity:1}body.cheia #duelo #net{margin:0}body.cheia #du
 <div class="row"><button id="b_pistol"></button><button id="b_shotgun"></button><button id="b_grenade"></button><button id="b_blade"></button><button id="arep">Reparar porta · $40</button><button id="anew">Reiniciar</button></div>
 </div>
 <div id="duelo" hidden>
-<div class="row"><button id="dcpu">1 jogador (contra o PC)</button><button id="dtwo">2 jogadores</button><button id="dnew">Nova luta</button><button id="dhelp" aria-pressed="false">Controles</button><button id="dcheia">Tela cheia</button></div>
+<div class="row"><button id="dcpu">1 jogador (contra o PC)</button><button id="dtwo">2 jogadores</button><button id="dnew">Nova luta</button><button id="dhelp" aria-pressed="false">Controles</button><button id="dcheia">Tela cheia</button><span id="dvol"></span></div>
 <div class="row" hidden><button id="dplat">Arena: plataformas</button><button id="dchao">Arena: chão da floresta</button></div>
 <div class="row roster" id="dsel0"></div><div class="row roster" id="dsel1"></div>
 <div class="row" id="maps"><button id="dflor">Mapa: Floresta</button><button id="dporto">Porto da Tempestade</button></div>
@@ -360,8 +361,24 @@ function explode(x,y){
 
 /* ---------- som ---------- */
 let ac=null,mute=false;
+/* volume geral: tudo que toca passa por aqui; fica salvo neste aparelho */
+let volume=1,mestre=null;
+try{const v=parseFloat(localStorage.getItem('sala13.volume'));if(v>=0&&v<=1)volume=v}catch(e){}
+function saida(){if(!mestre){mestre=ac.createGain();mestre.gain.value=volume;mestre.connect(ac.destination)}return mestre}
+function poeVolume(v){volume=Math.min(1,Math.max(0,v));if(mestre)mestre.gain.value=volume;try{localStorage.setItem('sala13.volume',volume)}catch(e){}
+  for(const i of document.querySelectorAll('.volume input'))i.value=Math.round(volume*100);
+  for(const o of document.querySelectorAll('.volume output'))o.textContent=Math.round(volume*100)+'%'}
+/* controle deslizante, usado na tela inicial e durante a luta */
+function ctlVolume(el){
+  el.classList.add('volume');el.textContent='';
+  const t=document.createElement('span'),i=document.createElement('input'),o=document.createElement('output');
+  t.textContent='Volume';i.type='range';i.min=0;i.max=100;i.step=5;i.setAttribute('aria-label','Volume');
+  i.oninput=()=>{audio();poeVolume(i.value/100)};
+  i.onchange=()=>{i.blur();if(typeof duSomLocal=='function')duSomLocal('pegar')}; /* toca uma amostra e devolve o teclado ao jogo */
+  el.append(t,i,o);poeVolume(volume);return el;
+}
 function audio(){if(!ac)try{ac=new AudioContext()}catch(e){}if(ac&&ac.state=='suspended')ac.resume()}
-function env(v,d){const gn=ac.createGain();gn.gain.setValueAtTime(v*.35,ac.currentTime);gn.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);gn.connect(ac.destination);return gn}
+function env(v,d){const gn=ac.createGain();gn.gain.setValueAtTime(v*.35,ac.currentTime);gn.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);gn.connect(saida());return gn}
 function snd(f,d,v,type='square'){if(!ac||mute)return;const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f*2,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f/2,ac.currentTime+d);o.connect(env(v,d));o.start();o.stop(ac.currentTime+d)}
 function noise(d,v){if(!ac||mute)return;const n=ac.sampleRate*d|0,buf=ac.createBuffer(1,n,ac.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource();s.buffer=buf;s.connect(env(v,d));s.start()}
 

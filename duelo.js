@@ -519,6 +519,7 @@ for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(mode!=
 DU('dcpu').onclick=()=>{duCpu=true;duNewMatch()};
 DU('dtwo').onclick=()=>{duCpu=false;duNewMatch()};
 DU('dnew').onclick=()=>duNewMatch();
+ctlVolume(DU('dvol'));
 DU('dcheia').onclick=e=>{e.target.blur();const d=document;if(d.fullscreenElement)d.exitFullscreen();else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen().catch(()=>{})};
 addEventListener('fullscreenchange',()=>{DU('dcheia').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';fit()});
 DU('dplat').onclick=()=>{duStage=true;duNewMatch()};

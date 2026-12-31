@@ -27,6 +27,7 @@ function salaTroca(j,acao,code){
 #sala button:disabled{opacity:.45;cursor:default}
 #sala button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #sala canvas{background:none;cursor:default}
+#sala .palco .volume *{position:static}#sala .volume input{flex:1;height:36px}#sala .volume output{text-align:right}
 #sala .titulo{background:url(${A.pincel}) center/100% 100%;display:flex;align-items:center;padding-left:34px}
 /* dentro do jogo ficam só os botões da partida; personagem e mapa são escolhidos nas telas */
 #dcpu,#dtwo,#dhelp,#maps,#dmsg,#hint.duelo,#duelo .roster{display:none!important}
@@ -59,6 +60,7 @@ function salaMonta(tipo){
     escuro('2 jogadores no mesmo teclado',[170,562,480,78],28,()=>salaAbre('dois'));
     escuro('Controles',[170,655,480,78],32,()=>salaAbre('controles'));
     escuro('Créditos',[170,748,480,78],32,()=>salaAbre('creditos'));
+    ctlVolume(poe('div',[170,846,480,56],'display:flex;gap:18px;padding:0 24px;font-size:28px;background:#1d2d2ccc;border:2px solid #8d8064;border-radius:12px'));
     painel([760,250,780,560]);titulo('Salas abertas',[790,262,400,60],35);
     salaLista=poe('div',[790,345,720,440]);salaSig='';salaAtualiza();
     return el;
