@@ -9,12 +9,13 @@ const DS_POCO={x0:200,x1:280,y:205},DS_COLAR=20, /* quadros em cima do seu membr
   DS_MEU=150,DS_DELE=25, /* idade mínima do membro para voltar sozinho / ser pego sozinho: senão volta antes de cair */
   DS_PARADO=240; /* quadros até a esteira começar a levar um membro novo */
 const dsPlat=(x0,x1,y,fina,esteira=0)=>({k:'ds',cx:(x0+x1)/2,x0,x1,y,fina,sobra:0,esteira});
-const DS_PLATS=[dsPlat(0,DS_POCO.x0,205,false,1),dsPlat(DS_POCO.x1,480,205,false,-1),dsPlat(206,274,150,true),dsPlat(56,142,130,true),dsPlat(338,424,130,true)];
+const DS_X0=-80,DS_X1=560; /* paredes: a câmera a 75% mostra 640 de largura */
+const DS_PLATS=[dsPlat(DS_X0,DS_POCO.x0,205,false,1),dsPlat(DS_POCO.x1,DS_X1,205,false,-1),dsPlat(206,274,150,true),dsPlat(56,142,130,true),dsPlat(338,424,130,true)];
 const DS_ARENA=PLATS.slice();
 ARMS.membro={name:'Membro',cd:20};
 /* troca o chão conforme o mapa escolhido */
 function dsPlats(){PLATS.splice(0,PLATS.length,...(dsOn()?DS_PLATS:DS_ARENA))}
-const dsItemX=()=>Math.random()<.5?rnd(30,180):rnd(300,450);
+const dsItemX=()=>Math.random()<.5?rnd(-40,180):rnd(300,520);
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -142,7 +143,7 @@ function dsStep(){
   for(let i=V.gibs.length-1;i>=0;i--){const G=V.gibs[i],meio=G.pts[1],v=V.t-G.nasceu<DS_PARADO?0:chao(meio.x,meio.y);
     for(const p of G.pts){p.x+=v;p.ox+=v;
       if((p.x<DS_POCO.x0||p.x>DS_POCO.x1)&&p.y>DS_POCO.y-2&&p.y<DS_POCO.y+30){p.y=DS_POCO.y-2;p.oy=p.y} /* não afunda no piso */
-      if(p.x<4){p.x=4;p.ox=4}if(p.x>476){p.x=476;p.ox=476}}
+      if(p.x<DS_X0+4){p.x=DS_X0+4;p.ox=p.x}if(p.x>DS_X1-4){p.x=DS_X1-4;p.ox=p.x}}
     if(G.voa!=null){const o=V.f[1-G.voa];
       if(G.pts.some(p=>duHits(o,p.x,p.y,3))){duStrike(o,meio.x,meio.y,12,Math.sign(meio.x-meio.ox)*3,-1,'thrown');for(const p of G.pts)p.ox=p.x+(p.x-p.ox)*.2;G.voa=null}
       else if(Math.hypot(meio.x-meio.ox,meio.y-meio.oy)<1.5)G.voa=null}
@@ -216,7 +217,8 @@ function dsStage(){
   g.fillStyle='#0f0b0b';g.fillRect(DS_POCO.x0-2,Y+2,DS_POCO.x1-DS_POCO.x0+4,100);
   for(const p of PLATS)if(!p.fina){
     const l=p.x1-p.x0,a=ABATEART.piso;
-    g.fillStyle='#24262b';g.fillRect(p.x0,Y+40,l,60);dsImg('piso',p.x0,Y-2,l,a.h*l/a.w);
+    g.fillStyle='#24262b';g.fillRect(p.x0,Y+40,l,80);
+    g.save();g.beginPath();g.rect(p.x0,Y-2,l,100);g.clip();for(let x=p.x0;x<p.x1;x+=a.w)dsImg('piso',x,Y-2);g.restore();
     /* a esteira corre por cima, mostrando para que lado leva */
     g.fillStyle='#1c1e22';g.fillRect(p.x0,Y,l,6);g.fillStyle='#8a9098';const desl=((frame*.3*esteira*p.esteira)%14+14)%14;
     for(let x=p.x0+desl-14;x<p.x1;x+=14)if(x+6>p.x0)g.fillRect(Math.max(p.x0,x),Y+1.5,Math.min(6,p.x1-x),3);
@@ -226,7 +228,7 @@ function dsStage(){
   if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),px,py+poco.h*de,poco.w,poco.h*(1-de))}
   for(const p of PLATS)if(p.fina){
     const l=p.x1-p.x0,a=ABATEART.ponte,w=l+10,h=a.h*w/a.w,x=p.x0-5,y=p.y-h*.23;
-    g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,-20);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
+    g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,-100);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
     dsImg('ponte',x,y,w,h);
   }
   /* alavanca na ponte */

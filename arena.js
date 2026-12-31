@@ -9,7 +9,7 @@ const arCam={x:240,y:130,z:.8};
 
 const arUnder=(x,y,skip)=>{let best=null;for(const p of PLATS)if(p!==skip&&x>=p.x0&&x<=p.x1&&p.y>=y-1&&(!best||p.y<best.y))best=p;return best};
 const duGround=(x,y,skip)=>{if(!duStage)return groundY(x);const p=arUnder(x,y,skip);return p?p.y:1e9};
-const duX=x=>!duStage?clamp(x,16,W-16):duMap=='abate'?clamp(x,8,W-8):x;
+const duX=x=>!duStage?clamp(x,16,W-16):duMap=='abate'?clamp(x,DS_X0+8,DS_X1-8):x;
 const arOut=(x,y)=>duMap!='abate'&&(x<BLAST.x0||x>BLAST.x1||y>BLAST.y1||y<BLAST.y0);
 const arWorld=(sx,sy)=>[(sx-W/2)/arCam.z+arCam.x,(sy-H/2)/arCam.z+arCam.y];
 const arScreen=(x,y)=>[(x-arCam.x)*arCam.z+W/2,(y-arCam.y)*arCam.z+H/2];
@@ -54,7 +54,7 @@ function arThink(a){
 }
 
 function arCamera(){
-  if(duMap=='abate'){Object.assign(arCam,{x:240,y:125,z:1});return}
+  if(duMap=='abate'){Object.assign(arCam,{x:240,y:90,z:.75});return}
   const [a,b]=V.f,vivos=V.f.filter(f=>!f.out);
   const xs=vivos.map(f=>clamp(f.x,-160,640)),ys=vivos.map(f=>clamp(f.y-35,-110,250));
   const mx=xs.length?(Math.min(...xs)+Math.max(...xs))/2:240,my=ys.length?(Math.min(...ys)+Math.max(...ys))/2:130;
