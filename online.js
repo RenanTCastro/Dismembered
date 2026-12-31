@@ -83,7 +83,7 @@ function foto(){
 function aplica(st){
   if(!st||!Array.isArray(st.f)||st.f.length!=2||!Array.isArray(st.p))return;
   const N=duNet;
-  const mapa=['porto','abate','ponte','elevador'].includes(st.mp)?st.mp:'floresta';
+  const mapa=['porto','abate','ponte','elevador','anel','cruz'].includes(st.mp)?st.mp:'floresta';
   if(mapa!==duMap){duMap=mapa;N.partida=null}
   if(st.m!==N.partida){
     N.partida=st.m;duPick[0]=charOk(st.p[0]);duPick[1]=charOk(st.p[1]);duNewMatch();

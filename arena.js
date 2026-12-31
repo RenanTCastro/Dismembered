@@ -10,7 +10,7 @@ const arCam={x:240,y:130,z:.8};
 /* altura da plataforma naquele ponto; o terreno (chão em rampa) é sólido em qualquer altura */
 const arY=(p,x)=>p.terreno?p.terreno(x):p.y;
 const arUnder=(x,y,skip)=>{let best=null,h=1e9;for(const p of PLATS)if(p!==skip&&x>=p.x0&&x<=p.x1){const py=arY(p,x);if((p.terreno||py>=y-1)&&py<h){best=p;h=py}}return best};
-const duFechada=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'; /* mapas com paredes e câmera parada */
+const duFechada=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz'; /* mapas com paredes e câmera parada */
 const duGround=(x,y,skip)=>{if(!duStage)return groundY(x);const p=arUnder(x,y,skip);return p?arY(p,x):1e9};
 const duX=x=>!duStage?clamp(x,16,W-16):duFechada()?clamp(x,DS_X0+8,DS_X1-8):x;
 const arOut=(x,y)=>!duFechada()&&(x<BLAST.x0||x>BLAST.x1||y>BLAST.y1||y<BLAST.y0);

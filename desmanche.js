@@ -4,7 +4,7 @@
    (pegar, bater, jogar, recolocar) e o triturador no meio do chão destrói para sempre.
    O modo vale nos mapas 'abate' (poço no chão), 'ponte' (triturador pendurado numa ponte rolante)
    e 'elevador' (o piso do meio sobe e abre o poço); o resto do jogo não muda. */
-const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador';
+const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz';
 const dsPonte=()=>duMap=='ponte';
 const dsElev=()=>duMap=='elevador';
 const dsPerdidos=a=>Object.keys(MEMBRO).filter(m=>a.lost[m]).length;
@@ -58,12 +58,12 @@ ARMS.membro={name:'Membro',cd:20};
 /* troca o chão conforme o mapa escolhido */
 function dsPlats(){
   const ponte=dsPonte();
-  PLATS.splice(0,PLATS.length,...(ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
-  DS_POCO.x0=ponte?-999:195;DS_POCO.x1=ponte?-999:285; /* na ponte não há poço */
+  PLATS.splice(0,PLATS.length,...(dsCirc()?CI_PLATS[duMap]:ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
+  DS_POCO.x0=ponte||dsCirc()?-999:195;DS_POCO.x1=ponte||dsCirc()?-999:285; /* na ponte e nos circuitos não há poço */
   if(dsElev())dsElPoe(205);
-  DS_ALAV.splice(0,DS_ALAV.length,...(ponte||dsElev()?[]:[160,320]));
+  DS_ALAV.splice(0,DS_ALAV.length,...(ponte||dsElev()||dsCirc()?[]:[160,320]));
 }
-const dsItemX=()=>dsPonte()?rnd(-50,530):dsElev()?(Math.random()<.5?rnd(-50,140):rnd(340,530)):Math.random()<.5?rnd(-50,180):rnd(300,530);
+const dsItemX=()=>dsPonte()||dsCirc()?rnd(-50,530):dsElev()?(Math.random()<.5?rnd(-50,140):rnd(340,530)):Math.random()<.5?rnd(-50,180):rnd(300,530);
 
 /* ----- o triturador da ponte rolante: anda no trilho, avisa, desce, mói e sobe ----- */
 const DS_ZONAS=[163,240,317],DS_FASES=['pausa','anda','aviso','desce','baixo','sobe'];
@@ -81,7 +81,7 @@ function dsPrStep(){
   if(p.f=='baixo'){shake=Math.max(shake,9);duSom('granada')}
 }
 /* boca que dá para mirar agora: o poço, ou a máquina enquanto está embaixo */
-const dsBoca=()=>dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):!dsPonte()?{x:240,y:DS_POCO.y+45,min:175}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
+const dsBoca=()=>dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):!dsPonte()?{x:240,y:DS_POCO.y+45,min:175}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -196,7 +196,8 @@ function dsTritura(a){
     const m=pick(Object.keys(MEMBRO).filter(m=>!a.lost[m])),antes=V.gibs.length;
     duLose(a,m,0);if(V.gibs.length>antes)V.gibs.pop(); /* esse não volta */
     let lado;
-    if(dsPonte()){lado=a.x<V.pr.x?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o lado livre */
+    if(dsCirc()){const x=ciPonto(V.cir.d)[0];lado=a.x<x?-1:1;a.x=clamp(x+lado*36,DS_X0+10,DS_X1-10);a.y=Math.min(a.y,DS_POCO.y-4)} /* joga para longe da serra */
+    else if(dsPonte()){lado=a.x<V.pr.x?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o lado livre */
     else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4;
       if(dsElev())a.x=lado<0?EL_X0-6:EL_X1+6} /* o fosso é largo: cospe já na beirada */
     a.vy=-9;a.vx=0;a.kx=lado*4.5;a.air=true;a.jumps=1;a.invul=50;a.hitstun=14;a.pct=30*dsPerdidos(a);
@@ -205,9 +206,10 @@ function dsTritura(a){
   duSom('granada');dsSangraPoco(a.x,160);dsMorre(a,'TRITURADO!');
 }
 function dsStep(){
-  const passo=V.intro||dsPonte()||dsElev()||tutAtivo()?0:.3*V.esteira; /* parada até o "LUTEM!"; só o abate tem esteira */
+  const passo=V.intro||dsCirc()||dsPonte()||dsElev()||tutAtivo()?0:.3*V.esteira; /* parada até o "LUTEM!"; só o abate tem esteira */
   if(dsPonte())dsPrStep();
   if(dsElev())dsElStep();
+  if(dsCirc())ciStep();
   for(const a of V.f){
     if(a.out||a.down)continue;
     if(a.carga&&!bracos(a))dsSoltaCarga(a);
@@ -254,6 +256,7 @@ function dsThink(a){
   const o=V.f[1-a.i],vazio={left:false,right:false,jump:false,duck:false,hit:false,block:false};
   if(a.down||V.over||V.intro)return vazio;
   if(a.preso){vazio.hit=frame%16<2;return vazio}
+  if(dsCirc())return ciThink(a);
   if(dsPonte()||dsElev()&&DS_POCO.x0<0)return dsThinkPonte(a); /* sem poço aberto, luta normal */
   let k=vazio,alvo=null;
   const longe=Math.abs(o.x-a.x)>70||o.out;
@@ -458,10 +461,12 @@ function dsPonteStage(){
 }
 /* na frente dos lutadores (chamado fora da câmera, por isso repete a transformação dela) */
 function dsFrente(){
+  if(dsCirc()){g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;ciSerra();g.restore();g.imageSmoothingEnabled=false;return}
   if(!dsPonte()||dsPrFundo(dsPr())<=PR_ALTO+1)return;
   g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;dsMaquina();g.restore();g.imageSmoothingEnabled=false;
 }
 function dsStage(){
+  if(dsCirc()){ciStage();return}
   if(dsPonte()){dsPonteStage();return}
   if(dsElev()){dsElevStage();return}
   const esteira=V&&V.esteira||1,t=frame*.12,Y=DS_POCO.y,meio=(DS_POCO.x0+DS_POCO.x1)/2,poco=ABATEART.poco,px=meio-poco.w/2,py=Y-12;
@@ -506,10 +511,11 @@ function dsHud(){
 /* ----- online: a posição dos membros vem de quem criou a sala ----- */
 const DS_NOMES=Object.keys(MEMBRO);
 const dsLinha=G=>[G.who,DS_NOMES.indexOf(G.m),...G.pts.flatMap(p=>[Math.round(p.x),Math.round(p.y)])];
-const dsFoto=()=>({e:V.esteira,h:[EL_FASES.indexOf(V.el.f),V.el.t|0,Math.round(V.el.y*10)/10],m:[Math.round(V.pr.x),Math.round(V.pr.alvo),DS_FASES.indexOf(V.pr.f),V.pr.t|0],r:V.f.map(a=>[a.preso?1:0,a.leva?1:0]),c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),g:V.gibs.slice(0,8).map(dsLinha)});
+const dsFoto=()=>({o:Math.round(V.cir.d),e:V.esteira,h:[EL_FASES.indexOf(V.el.f),V.el.t|0,Math.round(V.el.y*10)/10],m:[Math.round(V.pr.x),Math.round(V.pr.alvo),DS_FASES.indexOf(V.pr.f),V.pr.t|0],r:V.f.map(a=>[a.preso?1:0,a.leva?1:0]),c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),g:V.gibs.slice(0,8).map(dsLinha)});
 function dsAplica(s){
   if(!s)return;
   V.esteira=s.e<0?-1:1;
+  V.cir={d:+s.o||0};
   if(s.h){V.el={f:EL_FASES[s.h[0]]||'fechada',t:+s.h[1]||0,y:+s.h[2]||205};if(dsElev())dsElPoe(V.el.y)}
   if(s.m)V.pr={x:+s.m[0]||0,alvo:+s.m[1]||0,f:DS_FASES[s.m[2]]||'pausa',t:+s.m[3]||0};
   const faz=([who,m,...n])=>V.f[who]&&DS_NOMES[m]?dsGib(V.f[who],DS_NOMES[m],[[n[0]||0,n[1]||0],[n[2]||0,n[3]||0],[n[4]||0,n[5]||0]]):null;
