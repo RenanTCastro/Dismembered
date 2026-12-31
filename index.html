@@ -33,6 +33,8 @@ button.on{background:#8d1f1f;border-color:#d55;color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:4px}#memo{color:#f0e6c8;min-height:1.4em}
 .cols{display:flex;flex-wrap:wrap;gap:6px;text-align:left}.cols>div{flex:1 1 300px;height:84px;overflow-y:auto;background:#1b1e24;border:1px solid #333a44;padding:4px 8px}#asks .ok{color:#8fdc8f}
 small{color:#7d8591;text-align:center;padding:0 8px}
+body.cheia #duelo{position:fixed;right:6px;bottom:6px;width:auto;max-width:60vw;justify-content:flex-end;gap:4px;z-index:5;opacity:.6}
+body.cheia #duelo:hover{opacity:1}body.cheia #duelo #net{margin:0}body.cheia #duelo .row{margin:0}
 </style>
 </head>
 <body>
@@ -68,7 +70,7 @@ small{color:#7d8591;text-align:center;padding:0 8px}
 <div class="row"><button id="b_pistol"></button><button id="b_shotgun"></button><button id="b_grenade"></button><button id="b_blade"></button><button id="arep">Reparar porta · $40</button><button id="anew">Reiniciar</button></div>
 </div>
 <div id="duelo" hidden>
-<div class="row"><button id="dcpu">1 jogador (contra o PC)</button><button id="dtwo">2 jogadores</button><button id="dnew">Nova luta</button><button id="dhelp" aria-pressed="false">Controles</button></div>
+<div class="row"><button id="dcpu">1 jogador (contra o PC)</button><button id="dtwo">2 jogadores</button><button id="dnew">Nova luta</button><button id="dhelp" aria-pressed="false">Controles</button><button id="dcheia">Tela cheia</button></div>
 <div class="row" hidden><button id="dplat">Arena: plataformas</button><button id="dchao">Arena: chão da floresta</button></div>
 <div class="row roster" id="dsel0"></div><div class="row roster" id="dsel1"></div>
 <div class="row" id="maps"><button id="dflor">Mapa: Floresta</button><button id="dporto">Porto da Tempestade</button></div>
@@ -88,7 +90,10 @@ const W=480,H=270,cv=document.getElementById('c'),g=cv.getContext('2d');
 g.setTransform(3,0,0,3,0,0);g.imageSmoothingEnabled=false;
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=false;return[c,x]}
-function fit(){const s=Math.min(innerWidth/W,(innerHeight-(window.EXTRA||130))/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+function fit(){
+  if(document.body.classList.contains('cheia')){ /* na luta a tela preenche a janela; só em formato muito diferente de 16:9 sobra borda */
+    const r=clamp(innerWidth/innerHeight,1.5,2.2),w=Math.min(innerWidth,innerHeight*r);cv.style.width=w+'px';cv.style.height=Math.min(innerHeight,w/r)+'px';return}
+  const s=Math.min(innerWidth/W,(innerHeight-(window.EXTRA||130))/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
 addEventListener('resize',fit);fit();
 
 /* ---------- cenário ---------- */

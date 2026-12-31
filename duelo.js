@@ -516,10 +516,12 @@ for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(mode!=
 DU('dcpu').onclick=()=>{duCpu=true;duNewMatch()};
 DU('dtwo').onclick=()=>{duCpu=false;duNewMatch()};
 DU('dnew').onclick=()=>duNewMatch();
+DU('dcheia').onclick=e=>{e.target.blur();const d=document;if(d.fullscreenElement)d.exitFullscreen();else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen().catch(()=>{})};
+addEventListener('fullscreenchange',()=>{DU('dcheia').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';fit()});
 DU('dplat').onclick=()=>{duStage=true;duNewMatch()};
 DU('dchao').onclick=()=>{duStage=false;duNewMatch()};
 
-function leaveDuel(){DU('hint').classList.remove('duelo');duAim.on=false;duAim.guard=false;duAim.click=false;DU('duelo').hidden=true;DU('mDu').classList.remove('on');DU('bar').hidden=false;for(const p of duPad)for(const k in p)p[k]=false}
+function leaveDuel(){document.body.classList.remove('cheia');DU('hint').classList.remove('duelo');duAim.on=false;duAim.guard=false;duAim.click=false;DU('duelo').hidden=true;DU('mDu').classList.remove('on');DU('bar').hidden=false;for(const p of duPad)for(const k in p)p[k]=false}
 function startDuel(){
   leaveShop();leaveTurno();leaveAbrigo();if(K)K.drag=null;DU('end').hidden=true;mode='duelo';showMode(false);
   update=duUpdate;draw=duDraw;collide=baseCollide;hurt=baseHurt;sever=baseSever;explode=baseExplode;partsAt=basePartsAt;
@@ -537,6 +539,6 @@ const duSemFoco=()=>{if(mode!='duelo'||document.hasFocus()||matchMedia('(pointer
   g.fillStyle='rgba(10,10,16,.8)';g.fillRect(W/2-118,H-44,236,22);g.font='bold 10px monospace';g.textAlign='center';g.fillStyle='#ffd479';g.fillText('CLIQUE NO JOGO PARA USAR O TECLADO',W/2,H-30);g.textAlign='left'};
 (function aviso(){requestAnimationFrame(aviso);duSemFoco()})();
 /* a tela ocupa tudo que o painel não usa */
-function duFit(){if(mode!='duelo')return;const h=DU('hint');window.EXTRA=DU('duelo').offsetHeight+(h.offsetHeight?h.offsetHeight+8:0)+14;fit()}
+function duFit(){document.body.classList.toggle('cheia',mode=='duelo'&&matchMedia('(pointer:fine)').matches);if(mode!='duelo')return;const h=DU('hint');window.EXTRA=DU('duelo').offsetHeight+(h.offsetHeight?h.offsetHeight+8:0)+14;fit()}
 new ResizeObserver(duFit).observe(DU('duelo'));addEventListener('resize',duFit);
 DU('dhelp').onclick=e=>{e.target.blur();const on=DU('duelo').classList.toggle('ajuda');e.target.classList.toggle('on',on);e.target.setAttribute('aria-pressed',on);duFit()};
