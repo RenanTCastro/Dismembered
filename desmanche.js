@@ -287,19 +287,25 @@ function dsThinkPonte(a){
   const o=V.f[1-a.i],p=V.pr,vazio={left:false,right:false,jump:false,duck:false,hit:false,block:false};
   let k=vazio,alvo=null;
   const perigo=p.f=='aviso'||p.f=='desce'||p.f=='baixo',baixo=p.f=='desce'||p.f=='baixo',d=a.x-p.x;
-  const lado=d<0&&p.x>40||p.x>440?-1:1;
+  /* margens diferentes para fugir e para voltar: com uma só, ele saía da área, tentava voltar e
+     ficava virando de um lado para o outro. Aqui ele sai até SEGURO e lá espera a máquina subir */
+  const lado=d<0?-1:1,SEGURO=PR_MEIA+44;
   const joga=a.leva||a.carga&&a.carga.who!=a.i;
   if(joga&&baixo&&Math.abs(d)>PR_MEIA+4&&Math.abs(d)<130&&!a.air){a.c.face=d<0?1:-1;a.target={x:p.x,y:196};a.aim=Math.atan2(20,-d);k.toss=!a.prevToss;return k}
-  if(perigo&&Math.abs(d)<PR_MEIA+22)alvo=p.x+lado*(PR_MEIA+40);
+  if(perigo&&Math.abs(d)<SEGURO)alvo=p.x+lado*(SEGURO+10);
   else if(joga)alvo=baixo||p.f=='aviso'?p.x+lado*90:o.x;
   else if(dsCaido(o)&&!o.out&&bracos(a)){if(Math.abs(o.x-a.x)<20&&Math.abs(o.y-a.y)<30)k.toss=!a.prevToss;else alvo=o.x}
   else{const G=V.gibs.find(G=>G.who==a.i&&Math.abs(G.pts[1].y-a.y)<30);
     if(G&&(Math.abs(o.x-a.x)>70||o.out)&&!a.carga)alvo=G.pts[1].x;
     else{k=duThink(a);if(a.carga&&!o.out&&Math.abs(o.x-a.x)<34)k.hit=!a.prev}}
   if(alvo!==null){k.left=alvo<a.x-6;k.right=alvo>a.x+6}
-  /* não entra por baixo da máquina que está descendo */
+  /* com a máquina armada, não volta para perto nem atravessa: para e encara o adversário */
   const dir=(k.right?1:0)-(k.left?1:0);
-  if(perigo&&dir&&Math.abs(d)>=PR_MEIA+4&&Math.abs(a.x+dir*14-p.x)<PR_MEIA+4)k.left=k.right=false;
+  if(perigo&&Math.abs(d)>=SEGURO){
+    const vai=alvo!==null?alvo:a.x+dir*14;
+    if(dir&&(vai-p.x)*d<SEGURO*Math.abs(d)){k.left=k.right=false;k.dash=k.jump=false}
+    if(!k.left&&!k.right){a.c.face=Math.sign(o.x-a.x)||a.c.face;if(Math.abs(o.x-a.x)>60){k.hit=false;a.aim=null}}
+  }
   if(!a.air&&o.y<a.y-30&&Math.abs(o.x-a.x)<90&&Math.random()<.06)k.jump=!a.prevJump;
   return k;
 }
