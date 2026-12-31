@@ -7,10 +7,13 @@ const PLATS=[arPlat('gd',240,205,false),arPlat('pq',18,138,true),arPlat('pq',462
 const BLAST={x0:-270,x1:750,y0:-290,y1:410};
 const arCam={x:240,y:130,z:.8};
 
-const arUnder=(x,y,skip)=>{let best=null;for(const p of PLATS)if(p!==skip&&x>=p.x0&&x<=p.x1&&p.y>=y-1&&(!best||p.y<best.y))best=p;return best};
-const duGround=(x,y,skip)=>{if(!duStage)return groundY(x);const p=arUnder(x,y,skip);return p?p.y:1e9};
-const duX=x=>!duStage?clamp(x,16,W-16):duMap=='abate'?clamp(x,DS_X0+8,DS_X1-8):x;
-const arOut=(x,y)=>duMap!='abate'&&(x<BLAST.x0||x>BLAST.x1||y>BLAST.y1||y<BLAST.y0);
+/* altura da plataforma naquele ponto (a rampa tem y2 na ponta direita) */
+const arY=(p,x)=>p.y2===undefined?p.y:p.y+(p.y2-p.y)*clamp((x-p.x0)/(p.x1-p.x0),0,1);
+const arUnder=(x,y,skip)=>{let best=null,h=1e9;for(const p of PLATS)if(p!==skip&&x>=p.x0&&x<=p.x1){const py=arY(p,x);if(py>=y-(p.y2===undefined?1:5)&&py<h){best=p;h=py}}return best};
+const duFechada=()=>duMap=='abate'||duMap=='ponte'; /* mapas com paredes e câmera parada */
+const duGround=(x,y,skip)=>{if(!duStage)return groundY(x);const p=arUnder(x,y,skip);return p?arY(p,x):1e9};
+const duX=x=>!duStage?clamp(x,16,W-16):duFechada()?clamp(x,DS_X0+8,DS_X1-8):x;
+const arOut=(x,y)=>!duFechada()&&(x<BLAST.x0||x>BLAST.x1||y>BLAST.y1||y<BLAST.y0);
 const arWorld=(sx,sy)=>[(sx-W/2)/arCam.z+arCam.x,(sy-H/2)/arCam.z+arCam.y];
 const arScreen=(x,y)=>[(x-arCam.x)*arCam.z+W/2,(y-arCam.y)*arCam.z+H/2];
 
@@ -54,7 +57,7 @@ function arThink(a){
 }
 
 function arCamera(){
-  if(duMap=='abate'){Object.assign(arCam,{x:240,y:90,z:.75});return}
+  if(duFechada()){Object.assign(arCam,{x:240,y:90,z:.75});return}
   const [a,b]=V.f,vivos=V.f.filter(f=>!f.out);
   const xs=vivos.map(f=>clamp(f.x,-160,640)),ys=vivos.map(f=>clamp(f.y-35,-110,250));
   const mx=xs.length?(Math.min(...xs)+Math.max(...xs))/2:240,my=ys.length?(Math.min(...ys)+Math.max(...ys))/2:130;
@@ -66,7 +69,7 @@ function arCamera(){
 /* ----- desenho ----- */
 const arImg=(k,x,y,w,h)=>{const p=PLATART[k];if(p.img.complete)g.drawImage(p.img,x,y,w??p.w,h??p.h)};
 function arBack(){
-  if(duMap=='abate'){dsBack();return}
+  if(duFechada()){dsBack();return}
   if(duMap=='porto'){ptBack();return}
   const px=(arCam.x-240),py=(arCam.y-130);
   g.fillStyle='#87988a';g.fillRect(-20,-20,W+40,H+40);
@@ -79,7 +82,7 @@ function arBack(){
 }
 function arStageDraw(){
   const m=PLATS[0];
-  if(duMap=='abate')dsStage();
+  if(duFechada())dsStage();
   else if(duMap=='porto')ptStage();
   else{arImg('pedra',m.x0+44,m.y-PLATART.pedra.h+4);
     for(const p of PLATS){const a=PLATART[p.k];arImg(p.k,p.cx-a.w/2,p.y-p.sobra)}}
@@ -97,13 +100,13 @@ function duPoca(x,p){
 function arDrops(){
   const st=V.stains||(V.stains=[]);
   for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.vy+=.16;d.x+=d.vx;d.y+=d.vy;
-    const p=d.vy>0&&PLATS.find(p=>d.x>=p.x0&&d.x<=p.x1&&d.y>=p.y&&d.y-d.vy<p.y+1);
+    const p=d.vy>0&&PLATS.find(p=>p.y2===undefined&&d.x>=p.x0&&d.x<=p.x1&&d.y>=p.y&&d.y-d.vy<p.y+1);
     if(p){duPoca(d.x,p);if(Math.random()<.12)st.push({x:Math.round(d.x-d.s),y:Math.round(p.y+rnd(-2,3)),w:d.s*2+(Math.random()<.2?3:0),h:Math.random()<.25?2:1,c:d.c});if(st.length>160)st.shift();drops.splice(i,1)}
     else if(Math.random()<.012||d.y>BLAST.y1)drops.splice(i,1);
   }
 }
 function arFront(){
-  if(duMap=='abate')return;
+  if(duFechada()){dsFrente();return}
   if(duMap=='porto'){ptRain();return}
   g.imageSmoothingEnabled=true;
   const d=(arCam.x-240)*.25,a=PLATART.galho;

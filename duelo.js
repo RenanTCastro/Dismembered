@@ -32,7 +32,7 @@ let duNet=null;
 const duAim2={on:false,x:0,y:0,click:false,guard:false},aimOf=a=>a.i==0?duAim:duAim2;
 
 function duFighter(i){
-  const x=duStage?(dsOn()?(i?440:40):i?340:140):(i?390:90),y0=duStage?PLATS[0].y:groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
+  const x=duStage?(dsOn()?(dsPonte()?(i?459:-7):i?507:-27):i?340:140):(i?390:90),y0=duStage?PLATS[0].y:groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
   c.dead=true;c.face=i?-1:1;
   /* os braços saem de um ponto próprio, no encaixe desenhado no tronco */
   const sh=P(x,y0-52);c.parts.uarmF.a=sh;c.parts.uarmB.a=sh;
@@ -44,7 +44,7 @@ function duFighter(i){
 }
 function duNewRound(){
   people=[];drops=[];tips=[];fx=[];bombs=[];bl.clearRect(0,0,W,H);
-  dsPlats();V.esteira=1;
+  dsPlats();V.esteira=1;V.pr=dsPrNovo();
   V.f=[duFighter(0),duFighter(1)];V.items=[];V.knives=[];V.gibs=[];V.msgs=[];V.shots=[];V.nades=[];V.vfx=[];V.pocas=[];V.dust=[];V.sparks=[];V.stop=0;V.drop=20;V.over=0;V.intro=70;Object.assign(arCam,{x:240,y:130,z:.8});
   V.f.forEach(duPose);
 }
@@ -343,7 +343,7 @@ function duStepFighter(a){
     const gy=duGround(a.x,antes,a.drop?a.dropP:null);
     if(a.y>=gy&&a.vy>0){a.y=gy;a.air=false;a.vy=0;a.jumps=0;a.flip=0;a.dash=0;a.dashes=0;a.hitstun=0;a.land=9;duDust(a.x,a.y,9);duSom('aterrissa')}}
   else if(duStage){const p=arUnder(a.x,a.y-2);
-    if(p&&p.y-a.y<3)a.y=p.y;else{a.air=true;a.vy=0;a.jumps=1;a.coyote=8}}
+    if(p&&arY(p,a.x)-a.y<3)a.y=arY(p,a.x);else{a.air=true;a.vy=0;a.jumps=1;a.coyote=8}}
   else a.y=groundY(a.x);
   if(duStage&&arOut(a.x,a.y)){arRingOut(a);return}
   const click=M.click;
