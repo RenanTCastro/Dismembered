@@ -187,6 +187,7 @@ function dsAuto(a){
 function dsSangraPoco(x,n){bleed(x,DS_POCO.y+(dsPonte()?-12:28),n,rnd(-1,1),-6,3.2);shake=Math.max(shake,6)}
 /* caiu no triturador: inteiro ou quase, ele arranca um membro e cospe de volta; já desmontado, leva o tronco */
 function dsTritura(a){
+  a.moido=(a.moido||0)+1;
   if(a.carga)dsSoltaCarga(a);
   dsLarga(a);
   dsSangraPoco(a.x,90);duSom('osso');duSom('membro');
@@ -204,7 +205,7 @@ function dsTritura(a){
   duSom('granada');dsSangraPoco(a.x,160);dsMorre(a,'TRITURADO!');
 }
 function dsStep(){
-  const passo=V.intro||dsPonte()||dsElev()?0:.3*V.esteira; /* parada até o "LUTEM!"; só o abate tem esteira */
+  const passo=V.intro||dsPonte()||dsElev()||tutAtivo()?0:.3*V.esteira; /* parada até o "LUTEM!"; só o abate tem esteira */
   if(dsPonte())dsPrStep();
   if(dsElev())dsElStep();
   for(const a of V.f){
@@ -491,8 +492,8 @@ function dsSilhueta(a,cx,topo,espelho){
 }
 /* dicas na tela e a barra de recolocar */
 function dsHud(){
-  g.textAlign='center';g.font='bold 7px monospace';g.fillStyle='rgba(0,0,0,.55)';g.fillRect(70,52,340,11);
-  g.fillStyle='#e8ddc4';g.fillText('Passe por cima: o seu volta, o dele vai pra mão  •  E: jogar e agarrar',240,60);
+  g.textAlign='center';g.font='bold 7px monospace';
+  if(OPCOES.dicas&&!tutAtivo()){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(70,52,340,11);g.fillStyle='#e8ddc4';g.fillText('Passe por cima: o seu volta, o dele vai pra mão  •  E: jogar e agarrar',240,60)}
   /* marca cada membro solto, na cor do dono, com a tecla que vale para quem está perto */
   for(const G of V.gibs){const m=G.pts[1],[x,y]=arScreen(m.x,m.y-13),b=Math.sin(frame*.12)*1.5;
     g.fillStyle=TAGS[G.who];g.beginPath();g.moveTo(x-4,y-5+b);g.lineTo(x+4,y-5+b);g.lineTo(x,y+b);g.fill();

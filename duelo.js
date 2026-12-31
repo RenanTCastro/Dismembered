@@ -305,7 +305,7 @@ function duThink(a){
 function duStepFighter(a){
   if(a.down){stepPerson(a.c);return}
   if(a.out){if(--a.out==0&&V.champion===null)arRespawn(a.i);else if(a.out<1)a.out=1;return}
-  const k=a.i==1&&duCpu?(dsOn()?dsThink(a):duStage?arThink(a):duThink(a)):duPad[a.i];
+  const k=a.i==1&&duCpu?(tutAtivo()?{}:dsOn()?dsThink(a):duStage?arThink(a):duThink(a)):duPad[a.i];
   a.quer=!!k.duck;
   if(a.preso){for(const n of ['cd','hurt','invul'])if(a[n]>0)a[n]--;dsPreso(a,k);return}
   for(const n of ['cd','shot','throwT','hurt','land','turn','stun','rest','tired','hang','takenT','safe','invul','hitstun','jbuf','coyote','drop','dashCd','quebra','tirosT'])if(a[n]>0)a[n]--;
@@ -384,6 +384,7 @@ function duStepFighter(a){
   duPose(a);
 }
 function duUpdate(){
+  if(salaPausado())return;
   if(salaEl&&!duNet)return; /* parado enquanto há uma tela aberta */
   frame++;V.t++;
   if(duAim.on&&duStage)[duAim.x,duAim.y]=arWorld(duAim.sx,duAim.sy);
@@ -404,6 +405,7 @@ function duUpdate(){
   duStepKnives();
   duStepGibs();
   if(dsOn())dsStep();
+  tutPasso();
   for(let i=V.shots.length-1;i>=0;i--){const s=V.shots[i],o=V.f[1-s.who];let gone=false;
     for(let n=0;n<3&&!gone;n++){s.x+=s.vx/3;s.y+=s.vy/3;if(duHits(o,s.x,s.y)){duStrike(o,s.x,s.y,s.dmg,Math.sign(s.vx)*2.4,0,s.k);gone=true}}
     const chao=!gone&&(duStage?PLATS.some(p=>!p.fina&&s.x>=p.x0&&s.x<=p.x1&&s.y>=arY(p,s.x)&&s.y<arY(p,s.x)+16):s.y>groundY(s.x));
@@ -467,7 +469,7 @@ function duDrawHeld(a){
 function duDraw(){
   const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
   const text=(t,x,y,size,c,align='center')=>{g.font=`bold ${size}px monospace`;g.textAlign=align;g.fillStyle='#14161b';g.fillText(t,x+1,y+1);g.fillStyle=c;g.fillText(t,x,y);g.textAlign='left'};
-  g.save();if(shake>.5)g.translate(rnd(-shake,shake)|0,rnd(-shake,shake)|0);
+  g.save();if(shake>.5&&OPCOES.tremor)g.translate(rnd(-shake,shake)|0,rnd(-shake,shake)|0);
   if(duStage){arBack();g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;arStageDraw();g.imageSmoothingEnabled=false}
   else{forestBack();g.drawImage(blood,0,0)}
   for(const a of V.f){
@@ -503,6 +505,7 @@ function duDraw(){
   if(duStage){g.restore();arFront();arOffscreen()}
   duHud();
   if(dsOn())dsHud();
+  if(tutAtivo())tutDesenha();
   if(V.intro>0){text(V.intro>22?'PREPARAR...':'LUTEM!',240,110,22,'#ffd479');if(dsOn())text('JOGUE O OUTRO NO TRITURADOR',240,126,9,'#e8ddc4')}
   if(!duStage&&V.over>0&&V.over<150){const w=V.f.find(a=>!a.down);text(w?w.c&&look(w.i).name+' LEVOU O ROUND':'EMPATE',240,110,18,w?TAGS[w.i]:'#fff')}
   if(V.champion!==null&&V.over<0){R('rgba(10,10,16,.6)',0,86,W,64);text(look(V.champion).name+' VENCEU',240,118,22,TAGS[V.champion]);text('Clique em "Nova luta" ou aperte START no controle',240,138,9,'#fff')}

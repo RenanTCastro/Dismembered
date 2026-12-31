@@ -35,9 +35,9 @@ const CT_USADOS=['left','right','duck',...Object.keys(CT_BOTOES)];
 /* ----- telas: direcional escolhe o botão, A aperta, B volta ----- */
 function ctTela(s,antes){
   const novo=k=>s[k]&&!antes[k];
-  if(novo('start')){const ouro=salaEl.querySelectorAll('button.ouro:not(:disabled)');if(ouro.length==1)ouro[0].click();return} /* atalho para "Jogar" */
+  if(novo('start')){if(salaPausa){salaFecha();return}const ouro=salaEl.querySelectorAll('button.ouro:not(:disabled)');if(ouro.length==1)ouro[0].click();return} /* atalho para "Jogar" */
   if(!['left','right','up','duck','ok','volta'].some(novo))return;
-  if(novo('volta')){if(salaTipo!='inicio')salaAbre('inicio');return}
+  if(novo('volta')){if(salaTipo!='inicio')salaVoltar();return}
   const bs=[...salaEl.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetParent),atual=bs.includes(document.activeElement)?document.activeElement:salaEl.querySelector('button.foco');
   const foca=b=>{for(const o of salaEl.querySelectorAll('button.foco'))o.classList.remove('foco');b.classList.add('foco');b.focus()};
   if(!bs.length)return;
@@ -67,7 +67,7 @@ function ctPasso(){
     ctManda(j,s,base);
     const mirando=ctMira(j,s,base);
     if(s.start&&!antes.start&&V&&V.champion!==null&&!(duNet&&duNet.role!='h'))duNewMatch();
-    if(s.menu&&!antes.menu&&!duNet){ctSolta(p.index);salaAbre('inicio')} /* online não: um toque sem querer sairia da sala */
+    else if(s.start&&!antes.start||s.menu&&!antes.menu){ctSolta(p.index);salaPausar()}
     ctAntes.set(p.index,{...s,j,mirando});
     if(CT_USADOS.some(k=>s[k]&&!antes[k]))audio();
   });

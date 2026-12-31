@@ -257,7 +257,7 @@ function netUi(){
   const btn=(t,f,cls)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{b.blur();audio();f()};if(cls)b.className=cls;box.append(b);return b};
   const fala=document.createElement('span');fala.textContent=msg;
   if(duNet){box.append(fala);btn('Sair da sala',()=>{sair();salaAbre('inicio')})}
-  else{btn('Menu',()=>salaAbre('inicio'),'next')}
+  else{btn('Pausa',()=>salaPausar(),'next')}
   /* o que só vale fora do online ou só para o dono */
   DU('dcpu').hidden=DU('dtwo').hidden=!!duNet;
   DU('dnew').hidden=DU('maps').hidden=!!duNet&&duNet.role!='h';
