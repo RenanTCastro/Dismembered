@@ -24,12 +24,24 @@ function duDrop(a){
   if(gun&&(n==0||a.weapon=='shotgun')){V.items.push({k:a.weapon,ammo:a.ammo,x:a.x-a.c.face*22,y:a.y-40,landed:false,life:900});a.ammo=0;a.weapon=a.hasBlade?'blade':'fist'}
   if(n==0){if(a.hasBlade){a.hasBlade=false;V.knives.push({k:'blade',who:a.i,x:a.x,y:a.y-40,vx:-a.c.face*2,vy:-3,rot:0,live:false,stuck:false})}a.weapon='fist'}
 }
-/* chance de arrancar: só com o dono já machucado e em golpe de lâmina ou granada */
+/* quanto cada golpe machuca um membro; com APANHADO ele solta no próximo tiro que o acerte.
+   Pistola: 4 tiros. Escopeta: cada chumbo vale meio, então um disparo cheio quase arranca. Facão também conta. */
+const APANHADO=4,FERE={pistol:1,shotgun:.5,blade:1.5,knife:2,fist:.5};
+/* tiro no tronco pega o braço da frente dele, e no quadril a perna: vai sempre no mais machucado */
+function duMembro(a,nome){
+  const sobra=Object.keys(MEMBRO).filter(m=>!a.lost[m]),direto=sobra.find(m=>MEMBRO[m].includes(nome));
+  if(direto)return direto;
+  const tipo=nome=='torso'?'arm':nome=='pelvis'?'leg':null;if(!tipo)return null;
+  return sobra.filter(m=>m.startsWith(tipo)).sort((x,y)=>(a.ferido[y]||0)-(a.ferido[x]||0))[0]||null;
+}
+/* lâmina e granada arrancam por sorte, com o dono já machucado; tiro só arranca membro muito apanhado */
 function duMaim(a,q,vx,kind){
+  const m=duMembro(a,q.name);if(m&&FERE[kind])a.ferido[m]=(a.ferido[m]||0)+FERE[kind];
+  if(kind=='pistol'||kind=='shotgun'){if(m&&a.ferido[m]>=APANHADO)duLose(a,m,vx);return}
   const chance={blade:.3,knife:.6,grenade:.45}[kind];
   if(!chance||(duStage?a.pct<40:a.hp>70)||Math.random()>chance)return;
-  const sobra=Object.keys(MEMBRO).filter(m=>!a.lost[m]);if(!sobra.length)return;
-  duLose(a,sobra.find(m=>MEMBRO[m].includes(q.name))||pick(sobra),vx);
+  const sobra=Object.keys(MEMBRO).filter(n=>!a.lost[n]);if(!sobra.length)return;
+  duLose(a,sobra.find(n=>MEMBRO[n].includes(q.name))||pick(sobra),vx);
 }
 function duStepGibs(){
   for(let i=V.gibs.length-1;i>=0;i--){const G=V.gibs[i];if(--G.t<=0){V.gibs.splice(i,1);continue}

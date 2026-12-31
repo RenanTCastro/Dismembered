@@ -35,7 +35,7 @@ function duFighter(i){
   const sh=P(x,y0-52);c.parts.uarmF.a=sh;c.parts.uarmB.a=sh;
   /* a cabeça tem ponto próprio, para assentar no colarinho */
   const neck=P(x,y0-58);c.parts.head.a=neck;
-  return{i,c,sh,x,y:y0,vx:0,vy:0,kx:0,air:false,jumps:0,hp:100,stam:100,rest:0,tired:0,block:false,stun:0,weapon:'blade',hasBlade:true,prevToss:false,dash:0,dashes:0,dashGuard:false,dashCd:0,prevDash:false,lost:{},bleedT:0,neck,pct:0,out:0,invul:0,hitstun:0,jbuf:0,coyote:0,drop:0,dropP:null,prevDuck:false,taken:0,takenT:0,safe:0,hang:0,dir:1,prevBlock:false,ammo:0,cd:0,swing:0,combo:0,shot:0,throwT:0,hurt:0,land:0,turn:0,
+  return{i,c,sh,x,y:y0,vx:0,vy:0,kx:0,air:false,jumps:0,hp:100,stam:100,rest:0,tired:0,block:false,stun:0,weapon:'blade',hasBlade:true,prevToss:false,dash:0,dashes:0,dashGuard:false,dashCd:0,prevDash:false,lost:{},ferido:{},bleedT:0,neck,pct:0,out:0,invul:0,hitstun:0,jbuf:0,coyote:0,drop:0,dropP:null,prevDuck:false,taken:0,takenT:0,safe:0,hang:0,dir:1,prevBlock:false,ammo:0,cd:0,swing:0,combo:0,shot:0,throwT:0,hurt:0,land:0,turn:0,
     flip:0,phase:0,anim:rnd(0,60),aim:null,target:null,duck:false,down:false,prev:false,prevJump:false,face0:i?-1:1,rig:null,headV:0,trail:[],
     ai:{wait:30,duck:0,jump:false},state:'idle'};
 }
