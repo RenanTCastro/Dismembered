@@ -36,10 +36,17 @@ function dsAgarra(a){
   V.msgs.push({t:60,x:a.x,y:a.y-100,c:TAGS[a.i],s:'AGARROU!'});return true;
 }
 /* joga o corpo onde o mouse aponta; no teclado, para a frente */
+/* arremesso no poço: mirando a boca (ou, no teclado, de frente para ela e perto), o voo é um arco
+   certo até as engrenagens, que passa pela ponte; senão a jogada é livre, como antes */
+const dsNaBoca=(a,T)=>T?Math.abs(T.x-240)<45&&T.y>175&&Math.abs(a.x-240)<170:(240-a.x)*a.c.face>0&&Math.abs(a.x-240)<130;
+const DS_VOO=28;
+function dsArco(c){const u=Math.min(1,++c.t/DS_VOO);
+  return[c.x+(240-c.x)*u,c.y+(DS_POCO.y+45-c.y)*u-60*Math.sin(Math.PI*u)+Math.max(0,c.t-DS_VOO)*4]}
 function dsArremessa(a){
   const o=V.f[1-a.i],T=a.target;dsLarga(a);
   o.x=a.x+a.c.face*10;o.y=a.y-52;
   o.kx=T?clamp((T.x-o.x)/13.5,-9,9):a.c.face*5;o.vy=T?clamp((T.y-o.y)/24-4.5,-8,2):-3;o.hitstun=30;o.flip=.001;
+  if(dsNaBoca(a,T))o.cesta={t:0,x:o.x,y:o.y};
   a.throwT=15;a.cd=20;duSom('jogar');
 }
 /* preso: vai em cima de quem carrega e tenta se soltar apertando ataque ou pulo */
@@ -81,7 +88,7 @@ function dsInteract(a){
     /* cai onde o mouse aponta (as contas compensam o atrito do ar); no teclado, um arremesso curto para a frente */
     const h=a.c.parts[a.lost.armF?'farmB':'farmF'].b,T=a.target;
     const G=dsSoltaCarga(a,T?clamp((T.x-h.x-a.c.face*9)/22.3,-8,8):a.c.face*3.5+a.vx,T?clamp((T.y-h.y-96)/22.3,-8,5):-2.5);
-    G.voa=a.i;G.nasceu=V.t;a.semPegar=90;a.throwT=15;a.cd=16;duSom('jogar');return true}
+    G.voa=a.i;G.nasceu=V.t;if(dsNaBoca(a,T))G.cesta={t:0,x:G.pts[1].x,y:G.pts[1].y};a.semPegar=90;a.throwT=15;a.cd=16;duSom('jogar');return true}
   if(bracos(a)){
     const G=dsAoAlcance(a);
     if(G){V.gibs.splice(V.gibs.indexOf(G),1);G.voa=null;a.carga=G;a.weapon='membro';a.cd=8;duSom('pegar');return true}}
@@ -133,10 +140,11 @@ function dsStep(){
     if(a.carga&&!bracos(a))dsSoltaCarga(a);
     if(a.leva&&(!bracos(a)||a.stun||a.hurt))dsLarga(a);
     if(a.preso)continue;
+    if(a.cesta){const [x,y]=dsArco(a.cesta);a.x=x;a.y=y;a.vx=a.vy=a.kx=0;a.air=true;a.hitstun=4;duPose(a)}
     const p=!a.air&&arUnder(a.x,a.y-2);/* empurra o lutador só até perto da borda: quem joga ele no poço é o adversário */
     if(p&&p.esteira){const para=p.esteira>0?DS_POCO.x0-16:DS_POCO.x1+16,x=a.x+passo*p.esteira;
       if((para-a.x)*(para-x)>0||(x-a.x)*(para-a.x)>0&&Math.abs(para-a.x)>Math.abs(passo)){a.x=x;duPose(a)}}
-    if(a.y>DS_POCO.y+18&&a.x>DS_POCO.x0-4&&a.x<DS_POCO.x1+4){dsTritura(a);continue}
+    if(a.y>DS_POCO.y+18&&a.x>DS_POCO.x0-4&&a.x<DS_POCO.x1+4){dsTritura(a);a.cesta=null;continue}
     dsAuto(a);
   }
   const chao=(x,y)=>Math.abs(y-DS_POCO.y)<9?x<DS_POCO.x0?passo:x>DS_POCO.x1?-passo:0:0;
@@ -144,15 +152,20 @@ function dsStep(){
     for(const p of G.pts){p.x+=v;p.ox+=v;
       if((p.x<DS_POCO.x0||p.x>DS_POCO.x1)&&p.y>DS_POCO.y-2&&p.y<DS_POCO.y+30){p.y=DS_POCO.y-2;p.oy=p.y} /* não afunda no piso */
       if(p.x<DS_X0+4){p.x=DS_X0+4;p.ox=p.x}if(p.x>DS_X1-4){p.x=DS_X1-4;p.ox=p.x}}
+    if(G.cesta){const [x,y]=dsArco(G.cesta);
+      G.pts.forEach((p,i)=>{p.x=x+(i-1)*4;p.y=y+(i-1)*3;p.ox=p.x;p.oy=p.y})}
+    else if(G.pts.some(p=>p.x>DS_POCO.x0-10&&p.x<DS_POCO.x1+10&&p.y>DS_POCO.y-12&&p.y<DS_POCO.y+40)){
+      /* encostou na boca: as engrenagens puxam, em vez de o membro ficar pendurado na beirada */
+      for(const p of G.pts){p.x+=clamp(240-p.x,-2.5,2.5);p.y+=1.6;p.ox=p.x;p.oy=p.y}}
     if(G.voa!=null){const o=V.f[1-G.voa];
       if(G.pts.some(p=>duHits(o,p.x,p.y,3))){duStrike(o,meio.x,meio.y,12,Math.sign(meio.x-meio.ox)*3,-1,'thrown');for(const p of G.pts)p.ox=p.x+(p.x-p.ox)*.2;G.voa=null}
-      else if(Math.hypot(meio.x-meio.ox,meio.y-meio.oy)<1.5)G.voa=null}
+      else if(!G.cesta&&Math.hypot(meio.x-meio.ox,meio.y-meio.oy)<1.5)G.voa=null}
     if(G.pts.every(p=>p.y>DS_POCO.y+22)){V.gibs.splice(i,1);dsSangraPoco(meio.x,70);duSom('osso');V.msgs.push({t:70,x:240,y:130,c:TAGS[G.who],s:(G.m[0]=='a'?'BRAÇO':'PERNA')+' TRITURADO!'})}
   }
   for(let i=V.items.length-1;i>=0;i--){const it=V.items[i];if(it.landed){it.x+=chao(it.x,it.y+6);if(it.x>DS_POCO.x0&&it.x<DS_POCO.x1&&it.y>DS_POCO.y-12)V.items.splice(i,1)}}
   for(let i=V.knives.length-1;i>=0;i--){const n=V.knives[i];
     if(n.stuck)n.x+=chao(n.x,n.y+7);
-    if(n.x<6||n.x>474){n.x=clamp(n.x,6,474);n.vx*=-.2;n.live=false}
+    if(n.x<DS_X0+6||n.x>DS_X1-6){n.x=clamp(n.x,DS_X0+6,DS_X1-6);n.vx*=-.2;n.live=false}
     /* o facão que cai no poço volta para o dono; arma de fogo vira sucata */
     if(n.x>DS_POCO.x0&&n.x<DS_POCO.x1&&n.y>DS_POCO.y-9&&(n.stuck||n.y>DS_POCO.y+20)){const a=V.f[n.who];if(n.k=='blade'){a.hasBlade=true;if(a.weapon=='fist'&&bracos(a))a.weapon='blade'}V.knives.splice(i,1)}
   }
