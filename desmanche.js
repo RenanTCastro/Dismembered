@@ -216,7 +216,9 @@ function dsStep(){
     const p=!a.air&&arUnder(a.x,a.y-2);/* empurra o lutador só até perto da borda: quem joga ele no poço é o adversário */
     if(p&&p.esteira){const para=p.esteira>0?DS_POCO.x0-16:DS_POCO.x1+16,x=a.x+passo*p.esteira;
       if((para-a.x)*(para-x)>0||(x-a.x)*(para-a.x)>0&&Math.abs(para-a.x)>Math.abs(passo)){a.x=x;duPose(a)}}
-    if(a.y>DS_POCO.y+18&&a.x>DS_POCO.x0-4&&a.x<DS_POCO.x1+4){dsTritura(a);a.cesta=null;continue}
+    /* abaixo do piso só existe o fosso: as paredes dele seguram quem cai, e quem estiver lá embaixo, onde for, é moído */
+    if(a.y>DS_POCO.y+3&&DS_POCO.x0>-999){const x=clamp(a.x,DS_POCO.x0+4,DS_POCO.x1-4);if(x!=a.x){a.x=x;a.kx=0}}
+    if(a.y>DS_POCO.y+18){dsTritura(a);a.cesta=null;continue}
     if(dsPonte()&&!(a.invul>0)&&dsNaMaquina(a.x,a.y,-2)){dsTritura(a);a.cesta=null;continue}
     dsAuto(a);
   }
