@@ -156,10 +156,20 @@ function duParry(a,x,y,dmg,vx,kind){
   if(a.stam<=0){a.stam=0;a.block=false;duDust(a.x,a.y,12);duSom('exausto')}
   if(a.hp<=0)duKill(a,duNearest(a,x,y),vx,0,kind);
 }
+/* defender bala cansa a guarda: a pistola quebra no 2º tiro seguido e a escopeta já no 1º.
+   O tiro que quebra ainda é defendido; o que vier depois pega */
+const QUEBRA={pistol:1,shotgun:2};
+function duGuarda(a,kind){
+  a.tiros=(a.tirosT?a.tiros:0)+QUEBRA[kind];a.tirosT=180; /* 3 s sem levar tiro, zera */
+  if(a.tiros<2)return;
+  a.tiros=a.tirosT=0;a.block=false;a.swing=a.dash=0;a.stun=a.air?TONTO_AR:TONTO;a.quebra=10;
+  duDust(a.x,a.y,12);duSom('exausto');V.msgs.push({t:60,x:a.x,y:a.y-90,c:TAGS[a.i],s:'DEFESA QUEBRADA!'});
+}
 function duStrike(a,x,y,dmg,vx,vy,kind){
   const perto=kind=='blade'||kind=='fist';
   if(a.down||a.out||a.invul||V.over||perto&&a.safe)return;
-  if(a.block&&kind!='grenade'&&vx*a.c.face<0){duParry(a,x,y,dmg,vx,kind);return}
+  if(a.quebra&&kind=='shotgun')return; /* os outros chumbos do disparo que quebrou a guarda */
+  if(a.block&&kind!='grenade'&&vx*a.c.face<0){duParry(a,x,y,dmg,vx,kind);if(QUEBRA[kind]&&!a.down)duGuarda(a,kind);return}
   if(kind=='thrown'){
     a.stun=a.air?TONTO_AR:TONTO;a.block=false;a.swing=a.dash=0;a.hurt=14;a.kx=clamp(a.kx+vx*.6,-7,7);
     V.stop=Math.max(V.stop,6);shake=Math.max(shake,4);V.sparks.push({x,y,t:9,a:rnd(0,6),big:true});
@@ -298,7 +308,7 @@ function duStepFighter(a){
   const k=a.i==1&&duCpu?(dsOn()?dsThink(a):duStage?arThink(a):duThink(a)):duPad[a.i];
   a.quer=!!k.duck;
   if(a.preso){for(const n of ['cd','hurt','invul'])if(a[n]>0)a[n]--;dsPreso(a,k);return}
-  for(const n of ['cd','shot','throwT','hurt','land','turn','stun','rest','tired','hang','takenT','safe','invul','hitstun','jbuf','coyote','drop','dashCd'])if(a[n]>0)a[n]--;
+  for(const n of ['cd','shot','throwT','hurt','land','turn','stun','rest','tired','hang','takenT','safe','invul','hitstun','jbuf','coyote','drop','dashCd','quebra','tirosT'])if(a[n]>0)a[n]--;
   const free=!V.intro&&!a.stun&&!a.hitstun,f0=a.c.face;
   const guard=!!(k.block||aimOf(a).guard);
   /* apertar a defesa no ar: avança com a guarda levantada, uma vez por pulo */
