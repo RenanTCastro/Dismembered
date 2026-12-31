@@ -22,7 +22,8 @@ const site=http.createServer((req,res)=>{
 const wss=new WebSocketServer({server:site,path:'/ws',maxPayload:8192});
 const gente=new Map();
 const manda=(ws,m)=>{if(ws.readyState==1&&ws.bufferedAmount<1e6)ws.send(JSON.stringify(m))};
-const todos=(menos,m)=>{for(const ws of gente.keys())if(ws!==menos)manda(ws,m)};
+/* conexão lenta não acumula fotos velhas da partida: pula, a próxima já substitui */
+const todos=(menos,m)=>{const foto=m.p&&m.p.st;for(const ws of gente.keys())if(ws!==menos&&!(foto&&ws.bufferedAmount>16000))manda(ws,m)};
 wss.on('connection',ws=>{
   if(gente.size>=60){ws.close(1013,'cheio');return}
   const eu={id:crypto.randomBytes(8).toString('hex'),p:{},vivo:true};

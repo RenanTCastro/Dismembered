@@ -37,11 +37,40 @@ function repete([,t,...a]){
   if(t=='e'||t=='k')shake=Math.max(shake,t=='e'?10:3);
 }
 
+/* ----- ligação direta (WebRTC) entre o dono e o jogador -----
+   Só na hospedagem própria. A oferta e a resposta vão pela sala; depois a foto da partida e os controles
+   vão direto de um computador para o outro, sem a volta pelo servidor. Se não fechar, tudo segue pela sala. */
+const ICE=[{urls:'stun:stun.l.google.com:19302'}];
+function fechaRtc(){const R=duNet&&duNet.rtc;if(!R)return;duNet.rtc=null;try{R.pc.close()}catch(e){}manda({rtc:null})}
+const direto=()=>{const R=duNet&&duNet.rtc;return!!(R&&R.dc&&R.dc.readyState=='open'&&performance.now()-R.visto<1500)};
+function canal(R,dc){
+  R.dc=dc;
+  dc.onopen=()=>{R.visto=performance.now();manda({rtc:null})};
+  dc.onmessage=e=>{if(!duNet||duNet.rtc!==R)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    R.visto=performance.now();
+    if(duNet.role=='h'){if(m&&m.q>R.q){R.q=m.q;R.in=m}}else aplicaNova(m)};
+}
+/* espera juntar os endereços (ou 2 s) para mandar tudo numa mensagem só */
+const juntou=pc=>new Promise(ok=>{if(pc.iceGatheringState=='complete')return ok();pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState=='complete')ok()};setTimeout(ok,2000)});
+async function ligaDireto(peer,oferta){
+  fechaRtc();
+  if(NO_CLAUDE||!window.RTCPeerConnection)return;
+  const pc=new RTCPeerConnection({iceServers:ICE}),R=duNet.rtc={pc,peer,oferta,dc:null,visto:0,q:0,in:null},N=duNet;
+  try{
+    if(oferta){pc.ondatachannel=e=>canal(R,e.channel);await pc.setRemoteDescription({type:'offer',sdp:oferta})}
+    else canal(R,pc.createDataChannel('jogo',{ordered:false,maxRetransmits:0})); /* pacote perdido não segura os seguintes */
+    await pc.setLocalDescription(await(oferta?pc.createAnswer():pc.createOffer()));
+    await juntou(pc);
+    if(duNet===N&&N.rtc===R)manda({rtc:{para:peer,sdp:pc.localDescription.sdp}});
+  }catch(e){}
+}
+const mandaDireto=m=>{const d=duNet.rtc&&duNet.rtc.dc;if(d&&d.readyState=='open'&&d.bufferedAmount<16000){d.send(JSON.stringify(m));return true}return false};
+
 /* ----- foto da partida ----- */
 let partida=0,vAtual=null;
 function foto(){
   if(V!==vAtual){vAtual=V;partida++}
-  const st={m:partida,mp:duMap,p:duPick.slice(),g:duNet.p2,sc:V.score,ch:V.champion,ov:V.over,it:V.intro,
+  const st={m:partida,q:quadro,mp:duMap,p:duPick.slice(),g:duNet.p2,sc:V.score,ch:V.champion,ov:V.over,it:V.intro,
     f:V.f.map(a=>[...CAMPOS.map(k=>r2(a[k])),a.c.face,ARMAS.indexOf(a.weapon),Object.keys(MBIT).reduce((n,m)=>n|(a.lost[m]?MBIT[m]:0),0)]),
     i:V.items.slice(0,5).map(o=>[ARMAS.indexOf(o.k),r2(o.x),r2(o.y),r2(o.landed)]),
     k:V.knives.slice(0,4).map(o=>[ARMAS.indexOf(o.k),r2(o.x),r2(o.y),r2(o.rot),r2(o.stuck),o.who]),
@@ -79,9 +108,16 @@ function aplica(st){
   for(const e of st.e||[])if(e[0]>N.visto){N.visto=e[0];repete(e)}
 }
 
+/* a foto pode chegar pelos dois caminhos: só vale a mais nova */
+function aplicaNova(st){
+  const N=duNet;if(!st||!(st.m>=(N.partida||0))||st.m===N.partida&&!(st.q>N.q))return;
+  N.q=st.q;aplica(st);
+}
+
 /* ----- dono da sala ----- */
 function aplicaControles(p){
-  const c=p.presence.in,P=duPad[1],N=duNet;if(!c)return;
+  const P=duPad[1],N=duNet,c=direto()&&N.rtc.in||p.presence.in;if(!c)return;
+  if(c.q<N.qin)return;N.qin=c.q;
   const h=c.h|0;
   ['left','right','jump','duck','hit','block','dash','toss','mouse'].forEach((k,i)=>P[k]=!!(h>>i&1));
   const n=Array.isArray(c.n)?c.n:[];
@@ -91,18 +127,20 @@ function aplicaControles(p){
   duAim2.on=Array.isArray(c.a);if(duAim2.on){duAim2.x=num(c.a[0]);duAim2.y=num(c.a[1])}
   duAim2.guard=!!c.g;
 }
-function limpaRemoto(){for(const k in duPad[1])duPad[1][k]=false;Object.assign(duAim2,{on:false,click:false,guard:false});duNet.cont=null}
+function limpaRemoto(){for(const k in duPad[1])duPad[1][k]=false;Object.assign(duAim2,{on:false,click:false,guard:false});duNet.cont=null;duNet.qin=0}
 function donoUpdate(){
   const N=duNet,fila=daSala(N.code,'j').sort((a,b)=>num(a.presence.t)-num(b.presence.t)||(a.peer<b.peer?-1:1));
   const rival=fila.find(p=>p.peer===N.p2)||fila[0];
   quadro++;
   if(!rival){
-    if(N.p2){N.p2=null;limpaRemoto();netAviso='O adversário saiu. Esperando outro.';duNewMatch()}
+    if(N.p2){N.p2=null;fechaRtc();limpaRemoto();netAviso='O adversário saiu. Esperando outro.';duNewMatch()}
     V.intro=70;
   }else{
     const c=charOk(rival.presence.c);
-    if(rival.peer!==N.p2){N.p2=rival.peer;limpaRemoto();netAviso='';duPick[1]=c;duNewMatch()}
+    if(rival.peer!==N.p2){N.p2=rival.peer;fechaRtc();limpaRemoto();netAviso='';duPick[1]=c;duNewMatch()}
     else if(c!==duPick[1]){duPick[1]=c;duNewMatch()}
+    const pedido=rival.presence.rtc,me=eu();
+    if(pedido&&me&&pedido.para===me.peer&&(!N.rtc||N.rtc.oferta!==pedido.sdp))ligaDireto(rival.peer,pedido.sdp);
     aplicaControles(rival);
     const antes=new Set(V.sparks),booms=new Set(fx),msgs=new Set(V.msgs),jogo=V;
     gravando=true;duUpdate();
@@ -113,7 +151,10 @@ function donoUpdate(){
     }
     gravando=false;
   }
-  if(quadro%3==0)manda({st:foto()});
+  /* direto vai mais vezes; a sala só recebe a foto se precisar (sem ligação direta ou com plateia) */
+  const d=direto(),sala=!d||daSala(N.code,'w').length>0;
+  if(d&&quadro%2==0)mandaDireto(foto());
+  if(sala&&quadro%3==0)manda({st:foto()});
 }
 
 /* ----- quem entrou ou está assistindo ----- */
@@ -123,18 +164,26 @@ function mandaControles(){
   ['jump','hit','block','dash','toss'].forEach((k,i)=>{if(P[k+'Tap']){cont[i]++;P[k+'Tap']=false}});
   if(duAim.click){cont[5]++;duAim.click=false}
   const h=['left','right','jump','duck','hit','block','dash','toss','mouse'].reduce((n,k,i)=>n|(P[k]?1<<i:0),0);
-  const c={h,n:cont.slice(),a:duAim.on?[Math.round(duAim.x),Math.round(duAim.y)]:null,g:duAim.guard?1:0},s=JSON.stringify(c);
-  if(s!==N.enviado){N.enviado=s;manda({in:c})}
+  const c={h,n:cont.slice(),a:duAim.on?[Math.round(duAim.x),Math.round(duAim.y)]:null,g:duAim.guard?1:0},s=JSON.stringify(c),mudou=s!==N.enviado;
+  N.enviado=s;c.q=++N.qout;
+  /* direto: repete de vez em quando, porque pacote pode se perder */
+  if((mudou||N.qout%4==0)&&mandaDireto(c)&&direto())return;
+  if(mudou||N.porSala!==!direto()&&!direto())manda({in:c});
+  N.porSala=!direto();
 }
 function visitaUpdate(){
   const N=duNet,dono=daSala(N.code,'h')[0];
   if(!dono){if(++N.semDono>240){sair('O dono da sala saiu.');salaAbre('inicio')}return}
   N.semDono=0;
-  const st=dono.presence.st;
-  if(st){const s=JSON.stringify(st);if(s!==N.ultima){N.ultima=s;aplica(st)}}
+  aplicaNova(dono.presence.st);
   if(duAim.on)[duAim.x,duAim.y]=arWorld(duAim.sx,duAim.sy);
   const me=eu();
-  if(N.role=='j'&&me&&N.p2===me.peer)mandaControles();
+  if(N.role=='j'&&me&&N.p2===me.peer){
+    const r=dono.presence.rtc,R=N.rtc;
+    if(!R||R.peer!==dono.peer)ligaDireto(dono.peer);
+    else if(r&&r.para===me.peer&&R.pc.signalingState=='have-local-offer')R.pc.setRemoteDescription({type:'answer',sdp:r.sdp}).catch(()=>{});
+    mandaControles();
+  }
   frame++;V.t++;
   for(const a of V.f){
     if(a.out)continue;
@@ -158,6 +207,7 @@ function netDraw(){
   const txt=(t,y,s,c)=>{g.font=`bold ${s}px monospace`;g.textAlign='center';g.fillStyle='#14161b';g.fillText(t,W/2+1,y+1);g.fillStyle=c;g.fillText(t,W/2,y);g.textAlign='left'};
   if(duNet.role=='h'&&!duNet.p2){g.fillStyle='rgba(10,10,16,.55)';g.fillRect(0,86,W,62);txt('SALA '+duNet.code,112,22,'#ffd479');txt('Esperando adversário...',134,10,'#fff')}
   else if(assistindo())txt('ASSISTINDO  •  SALA '+duNet.code,H-8,9,'#fff');
+  else if(!NO_CLAUDE)txt(direto()?'CONEXÃO DIRETA':'PELO SERVIDOR',H-5,7,direto()?'#9be28a':'#ffd479');
 }
 
 /* ----- entrar e sair ----- */
@@ -170,15 +220,16 @@ function netStatus(){
 }
 function entrar(role,code){
   for(const k in duPad[0])duPad[0][k]=false;
-  duNet={role,code,char:duPick[0],p2:null,cont:null,semDono:0,partida:null,visto:0};
+  duNet={role,code,char:duPick[0],p2:null,cont:null,semDono:0,partida:null,visto:0,q:0,qin:0,qout:0,rtc:null};
   duCpu=false;netAviso='';partida+=1;
-  if(role=='h')manda({s:code,r:'h',c:duNet.char,st:null,t:null,in:null});
-  else manda({s:code,r:role,c:duNet.char,t:Date.now(),st:null,in:null});
+  if(role=='h')manda({s:code,r:'h',c:duNet.char,st:null,t:null,in:null,rtc:null});
+  else manda({s:code,r:role,c:duNet.char,t:Date.now(),st:null,in:null,rtc:null});
   update=netUpdate;draw=netDraw;duNewMatch();
 }
 function sair(aviso=''){
   if(duNet&&duNet.role=='h')limpaRemoto();
-  duNet=null;netAviso=aviso;duCpu=true;manda({s:null,r:null,c:null,t:null,st:null,in:null});
+  fechaRtc();
+  duNet=null;netAviso=aviso;duCpu=true;manda({s:null,r:null,c:null,t:null,st:null,in:null,rtc:null});
   update=duUpdate;draw=duDraw;duNewMatch();
 }
 const criar=()=>{const L='ABCDEFGHJKLMNPRSTUVXZ';entrar('h',[0,1,2,3].map(()=>pick([...L])).join(''))};
