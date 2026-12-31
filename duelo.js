@@ -10,7 +10,8 @@ const ARMS={fist:{name:'Soco',cd:16},blade:{name:'Facão',cd:19},pistol:{name:'P
 const CHARS=[
   {name:'RENAN',set:'renan',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'DIOGO',set:'diogo',neck:[.6,.9],shoulder:[8,4.2]},
-  {name:'VINICIUS',set:'vinicius',neck:[.6,.9],shoulder:[8,4.2]}];
+  {name:'VINICIUS',set:'vinicius',neck:[.6,.9],shoulder:[8,4.2]},
+  {name:'LUAN',set:'luan',neck:[.6,.9],shoulder:[8,4.2]}];
 const TAGS=['#ffd479','#8fc3ff'],duPick=[0,1]; /* [você, inimigo] */
 const look=i=>({...CHARS[duPick[i]],tag:TAGS[i]});
 const KEYS=[{KeyA:'left',KeyD:'right',Space:'jump',KeyS:'duck',KeyF:'hit',KeyG:'block',KeyE:'toss',ShiftLeft:'dash'},
