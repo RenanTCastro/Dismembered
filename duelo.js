@@ -334,6 +334,7 @@ function duStepFighter(a){
   if(a.aim!==null&&(mine||a.shot>0||k.hit))a.c.face=Math.cos(a.aim)<0?-1:1;
   if(a.c.face!=f0){a.turn=5;if(!a.air)duDust(a.x,a.y,4,a.c.face)}
   a.phase+=a.vx*a.c.face*.125;
+  if(dsPonte()&&!a.air&&Math.abs(a.vx)>.6&&a.anim%5==0&&Math.abs(dsChao(a.x+4)-dsChao(a.x-4))>1)duDust(a.x-a.vx*2,a.y,3,Math.sign(a.vx)); /* escorregando na rampa */
   if(Math.abs(a.vx)>1.4&&!a.air&&a.anim%9==0){duDust(a.x-a.vx*2,a.y,3,Math.sign(a.vx));noise(.03,.12)}
   a.x=duX(a.x+a.vx+a.kx);a.kx*=duStage&&a.air?.945:.8;
   if(Math.abs(a.kx)>5&&a.anim%3==0)duDust(a.x,a.y-25,2);if(Math.abs(a.kx)<.1)a.kx=0;
@@ -353,7 +354,7 @@ function duStepFighter(a){
     else{a.vy=Math.min(11,a.vy+(a.hang?.14:a.swing?.18:.36));a.y+=a.vy}
     if(a.flip){a.flip+=.34;if(a.flip>=Math.PI*2)a.flip=0}
     const gy=duGround(a.x,antes,a.drop?a.dropP:null);
-    if(a.y>=gy&&a.vy>0){a.y=gy;a.air=false;a.vy=0;a.jumps=0;a.flip=0;a.dash=0;a.dashes=0;a.hitstun=0;a.land=9;duDust(a.x,a.y,9);duSom('aterrissa')}}
+    if(a.y>=gy&&a.vy>0){a.y=gy;a.air=false;a.vy=0;a.jumps=0;a.flip=0;a.dash=0;a.dashes=0;a.hitstun=0;a.land=9;duDust(a.x,a.y,5);duDust(a.x-6,a.y,5,1);duDust(a.x+6,a.y,5,-1);duSom('aterrissa')}}
   else if(duStage){const p=arUnder(a.x,a.y-2);
     if(p&&arY(p,a.x)-a.y<3)a.y=arY(p,a.x);else{a.air=true;a.vy=0;a.jumps=1;a.coyote=8}}
   else a.y=groundY(a.x);

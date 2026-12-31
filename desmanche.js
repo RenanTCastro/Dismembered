@@ -319,11 +319,36 @@ function dsDrawCarga(a){
   for(const p of G.pts){p.ox=p.x;p.oy=p.y}
   for(const q of G.parts){q.c.face=f;drawPart(q)}
 }
+/* partículas do galpão: só enfeite, calculadas pelo relógio (nada a sincronizar no online) */
+const dsAcaso=n=>{const v=Math.sin(n*91.7+13.1)*43758.5;return v-Math.floor(v)};
+function dsPoeira(x,y){ /* grãos âmbar lentos, dentro do facho da luminária */
+  for(let i=0;i<16;i++){
+    const q=(dsAcaso(i+x)+frame*(.0007+dsAcaso(i*3)*.0008))%1,meia=5+q*26;
+    const px=x+(dsAcaso(i*7+x)*2-1)*meia*.85+Math.sin(frame*.012+i*2)*3,a=Math.sin(q*Math.PI)*(.35+.3*Math.sin(frame*.05+i*5)**2);
+    g.fillStyle=`rgba(255,193,94,${a.toFixed(2)})`;g.fillRect(px,y+4+q*72,.8,.8)}
+}
+function dsVapor(x,y,lado,periodo,fase){ /* sopro curto da válvula, em intervalos irregulares */
+  const t=(frame+fase)%periodo,ciclo=Math.floor((frame+fase)/periodo),atraso=dsAcaso(ciclo+x)*periodo*.5,forca=.6+dsAcaso(ciclo*5+x)*.6;
+  for(let i=0;i<10;i++){const v=t-atraso-i*3;if(v<0||v>44)continue;const q=v/44;
+    g.fillStyle=`rgba(178,184,180,${((1-q)*.16*forca).toFixed(3)})`;
+    g.beginPath();g.arc(x+lado*(q*17*forca+dsAcaso(i+ciclo)*3),y-q*q*13+(dsAcaso(i*3+ciclo)-.5)*4*q,1+q*5.5*forca,0,7);g.fill()}
+}
+const dsFreio={f:'',t:-999,dir:1};
+function dsFaiscas(p){ /* faíscas nas rodas quando o carro freia */
+  if(p.f=='anda'){dsFreio.dir=Math.sign(p.alvo-p.x)||dsFreio.dir}else if(dsFreio.f=='anda')dsFreio.t=frame;
+  dsFreio.f=p.f;
+  const v=frame-dsFreio.t;if(v<0||v>16)return;
+  g.lineWidth=.9;
+  for(let i=0;i<3;i++){const vx=dsFreio.dir*(.7+i*.45),vy=-.9+i*.35,x=p.x+dsFreio.dir*19+vx*v,y=3+vy*v+.11*v*v;
+    g.strokeStyle=`rgba(255,${210-v*7},${110-v*5},${(1-v/17).toFixed(2)})`;g.beginPath();g.moveTo(x,y);g.lineTo(x-vx*2.2,y-(vy+.22*v)*2.2);g.stroke()}
+}
 /* fundo pintado (arte/abate_fundo.webp), preso à tela; a cor lisa vale enquanto a imagem carrega */
 function dsBack(){
   g.fillStyle='#22231f';g.fillRect(-20,-20,W+40,H+40);
   const p=ABATEART.fundo;if(!p.img.complete)return;
   g.imageSmoothingEnabled=true;g.drawImage(p.img,0,-8,p.w,p.h);g.imageSmoothingEnabled=false;
+  dsPoeira(83,95);dsPoeira(399,95);
+  dsVapor(141,146,1,230,0);dsVapor(372,160,-1,310,97);
 }
 const dsImg=(k,x,y,w,h)=>{const p=ABATEART[k];if(p.img.complete)g.drawImage(p.img,x,y,w??p.w,h??p.h)};
 function dsRolo(cx,cy,giro,tam=1){const p=ABATEART.engrenagem;g.save();g.translate(cx,cy);g.rotate(giro);g.scale(tam,tam);dsImg('engrenagem',-p.w/2,-p.h/2);g.restore()}
@@ -341,9 +366,8 @@ function dsCabo(x,y0,y1){g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([
 function dsParedes(){
   for(const [borda,lado] of [[DS_X0,-1],[DS_X1,1]]){const x=lado<0?borda-100:borda,Y=DS_POCO.y;
     g.fillStyle='#17181b';g.fillRect(x,-100,100,400);
-    g.fillStyle='#3a3d43';g.fillRect(lado<0?borda-9:borda,-100,9,Y+100);
-    g.fillStyle='#c9a227';g.fillRect(lado<0?borda-2:borda,-100,2,Y+100);
-    g.fillStyle='#8a9098';for(let y=-80;y<Y;y+=26)g.fillRect(lado<0?borda-7:borda+4,y,3,3);
+    const p=lado<0?ABATEART.paredeE:ABATEART.paredeD; /* trilho pintado, com o pé no chão */
+    dsPeca(p,borda+lado*p.w/2,Y-p.h);
   }
 }
 function dsPiso(x0,x1,passa){
@@ -425,6 +449,7 @@ function dsPonteStage(){
   dsViga(t0,t1,1); /* o trilho é a própria viga */
   g.fillStyle='#c9a227';for(const z of DS_ZONAS)g.fillRect(z-.75,11,1.5,9);
   dsPeca(ABATEART.carro,p.x,-3.5);
+  dsFaiscas(p);
   if(dsPrFundo(p)<=PR_ALTO+1)dsMaquina();
   dsParedes();
 }
