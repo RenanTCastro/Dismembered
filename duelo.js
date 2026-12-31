@@ -147,7 +147,7 @@ function duParry(a,x,y,dmg,vx,kind){
   if(melee){o.cd=Math.max(o.cd,28);o.kx=clamp(o.kx-vx*1.5,-7,7);o.hurt=10}
   else if(kind!='knife'&&kind!='thrown'){if(duStage)a.pct+=dmg*.25;else a.hp-=dmg*.25}
   V.sparks.push({x,y,t:9,a:rnd(0,6),big:false});V.stop=Math.max(V.stop,melee?5:2);shake=Math.max(shake,2);
-  snd(melee?900:700,.09,.4,'square');noise(.06,.4);
+  duSom('defesa');
   if(a.stam<=0){a.stam=0;a.block=false;a.stun=55;duDust(a.x,a.y,12);snd(120,.25,.5,'sawtooth')}
   if(a.hp<=0)duKill(a,duNearest(a,x,y),vx,0,kind);
 }
@@ -158,8 +158,10 @@ function duStrike(a,x,y,dmg,vx,vy,kind){
   if(kind=='thrown'){
     a.stun=a.air?TONTO_AR:TONTO;a.block=false;a.swing=a.dash=0;a.hurt=14;a.kx=clamp(a.kx+vx*.6,-7,7);
     V.stop=Math.max(V.stop,6);shake=Math.max(shake,4);V.sparks.push({x,y,t:9,a:rnd(0,6),big:true});
-    V.msgs.push({t:70,x:a.x,y:duTop(a)-18,c:TAGS[a.i],s:'TONTO!'});snd(160,.2,.5,'square');noise(.08,.4);return}
+    V.msgs.push({t:70,x:a.x,y:duTop(a)-18,c:TAGS[a.i],s:'TONTO!'});duSom('tonto');return}
   if(kind!='fist')duFx('jato',x,y,Math.atan2(-.25,vx<0?-1:1),clamp(.5+dmg/40,.6,1.15));
+  if(kind=='blade'||kind=='knife')duSom('corte');else if(kind=='fist')duSom('soco');
+  if(dmg>=8)duSom('dano');
   const q=duNearest(a,x,y),dano=dmg*(q.name=='head'?1.35:1);
   if(duStage)a.pct+=dano;else a.hp-=dano;
   if(kind!='fist'&&kind!='thrown')wound(q,x,y,kind=='blade'?4:3);
@@ -225,8 +227,8 @@ function duAttack(a){
   if(a.cd>0||a.down||a.out||a.hitstun||a.block&&!a.air||a.stun||V.over||V.intro)return;
   if(a.air)a.block=false;
   const k=a.weapon,my=duShoulder(a),ang=duAngle(a),cx=Math.cos(ang),sy=Math.sin(ang);a.cd=Math.round(ARMS[k].cd*(bracos(a)<2?1.4:1));
-  if(k=='blade'){if(!duSpend(a,a.air?COST.air:COST.blade))return;a.swing=SWING;a.combo=(a.combo+1)%3;a.trail=[];noise(.08,.3);return}
-  if(k=='fist'){if(!duSpend(a,COST.fist))return;a.swing=SWING;a.combo=2;noise(.06,.2);return}
+  if(k=='blade'){if(!duSpend(a,a.air?COST.air:COST.blade))return;a.swing=SWING;a.combo=(a.combo+1)%3;a.trail=[];duSom('ar');if(Math.random()<.6)duSom('ataque');return}
+  if(k=='fist'){if(!duSpend(a,COST.fist))return;a.swing=SWING;a.combo=2;noise(.06,.2);duSom('ataque');return}
   a.ammo--;
   const gun=(q,sp,t,dmg)=>V.shots.push({who:a.i,x:a.x+cx*20,y:my+sy*20,vx:Math.cos(q)*sp,vy:Math.sin(q)*sp,t,dmg,k});
   if(k=='pistol'){a.shot=10;gun(ang,11,50,18);duFx('clarao_pistola',a.i,0);noise(.09,.55);shake=Math.max(shake,1.5)}

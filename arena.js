@@ -23,7 +23,7 @@ function arLaunch(a,dmg,vx){
 function arRingOut(a){
   const w=V.f[1-a.i],x=clamp(a.x,arCam.x-W/2/arCam.z+14,arCam.x+W/2/arCam.z-14),y=clamp(a.y-30,arCam.y-H/2/arCam.z+14,arCam.y+H/2/arCam.z-14);
   V.score[w.i]++;a.out=80;a.kx=a.vx=a.vy=0;shake=14;fx.push({boom:1,px:x,py:y,t:14});bleed(x,y,90,(240-x)*.02,(130-y)*.02,4);
-  snd(60,.5,.8,'sawtooth');noise(.5,.8);
+  duSom('caindo');
   if(V.score[w.i]>=WIN){V.champion=w.i;V.over=80}
 }
 /* volta por cima, sem poder ser atingido por um instante */

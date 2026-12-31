@@ -18,12 +18,13 @@ const manda=p=>{if(room)room.presence(p).catch(()=>{})};
 /* ----- efeitos: o dono grava o que aconteceu e os outros repetem ----- */
 let gravando=false,evs=[],evId=0,quadro=0;
 const grava=(...e)=>{if(gravando){evs.push({f:quadro,e:[++evId,...e]});if(evs.length>120)evs.shift()}};
-const snd0=snd,noise0=noise,bleed0=bleed,dust0=duDust,wound0=wound,duFx0=duFx;
+const snd0=snd,noise0=noise,bleed0=bleed,dust0=duDust,wound0=wound,duFx0=duFx,duSom0=duSom;
 snd=(f,d,v,t)=>{grava('s',r2(f),d,v,t);snd0(f,d,v,t)};
 noise=(d,v)=>{grava('n',d,v);noise0(d,v)};
 bleed=(x,y,n,vx=0,vy=0,sp=1.5)=>{if(n>=6)grava('b',Math.round(x),Math.round(y),Math.round(n),r2(vx),r2(vy),sp);bleed0(x,y,n,vx,vy,sp)};
 duDust=(x,y,n,d=0)=>{grava('d',Math.round(x),Math.round(y),n,d);dust0(x,y,n,d)};
 duFx=(k,x,y,ang=0,esc=1)=>{grava('v',k,Math.round(x),Math.round(y),r2(ang),r2(esc));duFx0(k,x,y,ang,esc)};
+duSom=k=>{grava('o',k);duSom0(k)};
 wound=(q,x,y,r)=>{if(gravando){const i=V.f.findIndex(f=>f.c===q.c);if(i>=0)grava('w',i,q.name,r2(x-V.f[i].x),r2(y-V.f[i].y),r)}wound0(q,x,y,r)};
 function repete([,t,...a]){
   if(t=='s')snd0(...a);else if(t=='n')noise0(...a);else if(t=='b')bleed0(...a);else if(t=='d')dust0(...a);
@@ -31,6 +32,7 @@ function repete([,t,...a]){
   else if(t=='k')V.sparks.push({x:a[0],y:a[1],t:9,a:rnd(0,6),big:!!a[2]});
   else if(t=='e')fx.push({boom:1,px:a[0],py:a[1],t:14});
   else if(t=='v'){if(FXART[a[0]])duFx0(...a);if(a[0]=='explosao')shake=Math.max(shake,10)}
+  else if(t=='o')duSom0(a[0]);
   else if(t=='m')V.msgs.push({t:70,x:a[0],y:a[1],c:TAGS[a[2]?1:0],s:'TONTO!'});
   if(t=='e'||t=='k')shake=Math.max(shake,t=='e'?10:3);
 }
