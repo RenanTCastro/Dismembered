@@ -319,13 +319,11 @@ function dsDrawCarga(a){
   for(const p of G.pts){p.ox=p.x;p.oy=p.y}
   for(const q of G.parts){q.c.face=f;drawPart(q)}
 }
+/* fundo pintado (arte/abate_fundo.webp), preso à tela; a cor lisa vale enquanto a imagem carrega */
 function dsBack(){
-  g.fillStyle='#2b2421';g.fillRect(-20,-20,W+40,H+40);
-  g.fillStyle='#362d29';for(let y=-10;y<H;y+=22)for(let x=-20+((y/22|0)&1)*16;x<W+20;x+=32)g.fillRect(x,y,30,20);
-  g.fillStyle='rgba(120,20,20,.22)';for(const [x,y,r] of [[60,90,20],[300,40,14],[420,150,26],[150,170,12]]){g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillRect(x-2,y,4,r+22)}
-  g.strokeStyle='#1a1614';g.lineWidth=2;
-  for(const [x,l] of [[96,64],[176,44],[304,44],[384,64]]){const s=Math.sin(frame*.03+x)*3;g.beginPath();g.moveTo(x,-12);g.lineTo(x+s,l);g.arc(x+s-5,l,5,0,Math.PI*.9);g.stroke()}
-  for(const x of [120,360]){const l=g.createRadialGradient(x,20,2,x,20,150);l.addColorStop(0,'rgba(255,200,120,.28)');l.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=l;g.fillRect(x-150,-20,300,300);g.fillStyle='#ffd99a';g.fillRect(x-5,18,10,5)}
+  g.fillStyle='#22231f';g.fillRect(-20,-20,W+40,H+40);
+  const p=ABATEART.fundo;if(!p.img.complete)return;
+  g.imageSmoothingEnabled=true;g.drawImage(p.img,0,-8,p.w,p.h);g.imageSmoothingEnabled=false;
 }
 const dsImg=(k,x,y,w,h)=>{const p=ABATEART[k];if(p.img.complete)g.drawImage(p.img,x,y,w??p.w,h??p.h)};
 function dsRolo(cx,cy,giro,tam=1){const p=ABATEART.engrenagem;g.save();g.translate(cx,cy);g.rotate(giro);g.scale(tam,tam);dsImg('engrenagem',-p.w/2,-p.h/2);g.restore()}
