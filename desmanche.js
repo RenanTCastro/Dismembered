@@ -2,10 +2,11 @@
 /* ---------- DESMANCHE: modo do abatedouro ----------
    Sem porcentagem nem queda para fora. O golpe arranca membros; o membro vira objeto
    (pegar, bater, jogar, recolocar) e o triturador no meio do chão destrói para sempre.
-   O modo vale nos mapas 'abate' (poço no chão) e 'ponte' (triturador pendurado numa ponte rolante);
-   o resto do jogo não muda. */
-const dsOn=()=>duMap=='abate'||duMap=='ponte';
+   O modo vale nos mapas 'abate' (poço no chão), 'ponte' (triturador pendurado numa ponte rolante)
+   e 'elevador' (o piso do meio sobe e abre o poço); o resto do jogo não muda. */
+const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador';
 const dsPonte=()=>duMap=='ponte';
+const dsElev=()=>duMap=='elevador';
 const dsPerdidos=a=>Object.keys(MEMBRO).filter(m=>a.lost[m]).length;
 const DS_POCO={x0:195,x1:285,y:205},DS_MEU=60,DS_DELE=25, /* idade mínima do membro para voltar sozinho / ser pego sozinho: senão volta antes de cair */
   DS_PARADO=240; /* quadros até a esteira começar a levar um membro novo */
@@ -22,16 +23,47 @@ function dsChao(x){
   return DS_PERFIL[DS_PERFIL.length-1][1];
 }
 const DS_PONTE=[{...dsPlat(-70,550,205,false),terreno:dsChao}];
+/* elevador de sucata: o piso do meio sobe 66 e abre o fosso; os dois lados são fixos */
+const EL_X0=157,EL_X1=323,EL_ALTO=139;
+const DS_ELEV=[dsPlat(-70,EL_X0,205,false),dsPlat(EL_X1,550,205,false),{...dsPlat(EL_X0,EL_X1,205,false),el:true}];
+const EL_DUR={fechada:420,aviso:90,sobe:60,alto:420,descendo:60},EL_FASES=Object.keys(EL_DUR);
+const dsElNovo=()=>({f:'fechada',t:360,y:205});
+/* o poço só abre com a plataforma bem acima do piso: antes disso, o que está em cima dela ainda
+   estaria na altura da boca e seria engolido */
+const EL_ABRE=185;
+/* põe o elevador na altura y */
+function dsElPoe(y){
+  const p=DS_ELEV[2],aberto=y<EL_ABRE;p.y=y;p.fina=y<203;
+  DS_POCO.x0=aberto?EL_X0:-999;DS_POCO.x1=aberto?EL_X1:-999;
+}
+function dsElStep(){
+  const E=V.el,antes=E.y;if(V.intro)return;
+  if(--E.t<=0){E.f=EL_FASES[(EL_FASES.indexOf(E.f)+1)%EL_FASES.length];E.t=EL_DUR[E.f];
+    if(E.f=='aviso')duSom('defesa');if(E.f=='fechada'||E.f=='alto'){duSom('aterrissa');shake=Math.max(shake,5)}}
+  const u=1-E.t/EL_DUR[E.f];
+  E.y=E.f=='sobe'?205+(EL_ALTO-205)*u:E.f=='alto'?EL_ALTO:E.f=='descendo'?EL_ALTO+(205-EL_ALTO)*u:205;
+  const dy=E.y-antes,em=(x,y)=>x>=EL_X0&&x<=EL_X1&&Math.abs(y-antes)<8;
+  if(dy){ /* leva junto o que está em cima */
+    for(const a of V.f)if(!a.air&&em(a.x,a.y))a.y+=dy;
+    for(const G of V.gibs)if(G.pts.some(p=>em(p.x,p.y)))for(const p of G.pts){p.y+=dy;p.oy+=dy}
+    for(const it of V.items)if(it.landed&&em(it.x,it.y+6))it.y+=dy;
+    for(const n of V.knives)if(n.stuck&&em(n.x,n.y+7))n.y+=dy}
+  if(antes<EL_ABRE&&E.y>=EL_ABRE){ /* fechando: quem ficou lá embaixo é esmagado nas engrenagens */
+    for(const a of V.f)if(!a.out&&!a.preso&&a.y>207&&a.x>EL_X0&&a.x<EL_X1)dsTritura(a);
+    for(let i=V.gibs.length-1;i>=0;i--)if(V.gibs[i].pts.some(p=>p.y>208&&p.x>EL_X0&&p.x<EL_X1))V.gibs.splice(i,1)}
+  dsElPoe(E.y);
+}
 const DS_ARENA=PLATS.slice();
 ARMS.membro={name:'Membro',cd:20};
 /* troca o chão conforme o mapa escolhido */
 function dsPlats(){
   const ponte=dsPonte();
-  PLATS.splice(0,PLATS.length,...(ponte?DS_PONTE:dsOn()?DS_PLATS:DS_ARENA));
+  PLATS.splice(0,PLATS.length,...(ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
   DS_POCO.x0=ponte?-999:195;DS_POCO.x1=ponte?-999:285; /* na ponte não há poço */
-  DS_ALAV.splice(0,DS_ALAV.length,...(ponte?[]:[160,320]));
+  if(dsElev())dsElPoe(205);
+  DS_ALAV.splice(0,DS_ALAV.length,...(ponte||dsElev()?[]:[160,320]));
 }
-const dsItemX=()=>dsPonte()?rnd(-50,530):Math.random()<.5?rnd(-50,180):rnd(300,530);
+const dsItemX=()=>dsPonte()?rnd(-50,530):dsElev()?(Math.random()<.5?rnd(-50,140):rnd(340,530)):Math.random()<.5?rnd(-50,180):rnd(300,530);
 
 /* ----- o triturador da ponte rolante: anda no trilho, avisa, desce, mói e sobe ----- */
 const DS_ZONAS=[163,240,317],DS_FASES=['pausa','anda','aviso','desce','baixo','sobe'];
@@ -49,7 +81,7 @@ function dsPrStep(){
   if(p.f=='baixo'){shake=Math.max(shake,9);duSom('granada')}
 }
 /* boca que dá para mirar agora: o poço, ou a máquina enquanto está embaixo */
-const dsBoca=()=>!dsPonte()?{x:240,y:DS_POCO.y+45,min:175}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
+const dsBoca=()=>dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):!dsPonte()?{x:240,y:DS_POCO.y+45,min:175}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -164,15 +196,17 @@ function dsTritura(a){
     duLose(a,m,0);if(V.gibs.length>antes)V.gibs.pop(); /* esse não volta */
     let lado;
     if(dsPonte()){lado=a.x<V.pr.x?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o lado livre */
-    else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4}
+    else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4;
+      if(dsElev())a.x=lado<0?EL_X0-6:EL_X1+6} /* o fosso é largo: cospe já na beirada */
     a.vy=-9;a.vx=0;a.kx=lado*4.5;a.air=true;a.jumps=1;a.invul=50;a.hitstun=14;a.pct=30*dsPerdidos(a);
     V.msgs.push({t:80,x:240,y:120,c:TAGS[a.i],s:'O TRITURADOR PEGOU '+(m[0]=='a'?'UM BRAÇO!':'UMA PERNA!')});
     return}
   duSom('granada');dsSangraPoco(a.x,160);dsMorre(a,'TRITURADO!');
 }
 function dsStep(){
-  const passo=V.intro||dsPonte()?0:.3*V.esteira; /* parada até o "LUTEM!"; na ponte não há esteira */
+  const passo=V.intro||dsPonte()||dsElev()?0:.3*V.esteira; /* parada até o "LUTEM!"; só o abate tem esteira */
   if(dsPonte())dsPrStep();
+  if(dsElev())dsElStep();
   for(const a of V.f){
     if(a.out||a.down)continue;
     if(a.carga&&!bracos(a))dsSoltaCarga(a);
@@ -217,7 +251,7 @@ function dsThink(a){
   const o=V.f[1-a.i],vazio={left:false,right:false,jump:false,duck:false,hit:false,block:false};
   if(a.down||V.over||V.intro)return vazio;
   if(a.preso){vazio.hit=frame%16<2;return vazio}
-  if(dsPonte())return dsThinkPonte(a);
+  if(dsPonte()||dsElev()&&DS_POCO.x0<0)return dsThinkPonte(a); /* sem poço aberto, luta normal */
   let k=vazio,alvo=null;
   const longe=Math.abs(o.x-a.x)>70||o.out;
   const meu=V.gibs.find(G=>G.who==a.i),dele=V.gibs.find(G=>G.who!=a.i&&Math.abs(G.pts[1].x-a.x)<130&&Math.abs(G.pts[1].y-a.y)<30);
@@ -326,6 +360,29 @@ function dsTerreno(){
   g.lineJoin='round';
   for(const [cor,larg,desce] of [['#1c1e22',7,3],['#aeb6bc',2,0],['#c9a227',1.5,6]]){g.strokeStyle=cor;g.lineWidth=larg;g.save();g.translate(0,desce);g.beginPath();perfil();g.stroke();g.restore()}
 }
+function dsElevStage(){
+  const Y=DS_POCO.y,E=V&&V.el||dsElNovo(),aberto=E.y<EL_ABRE,t=frame*(aberto?.2:.04),l=EL_X1-EL_X0,pisca=frame%16<8;
+  /* fosso e engrenagens */
+  g.fillStyle='#0f0b0b';g.fillRect(EL_X0,Y,l,100);
+  if(aberto){const f=g.createLinearGradient(0,Y,0,Y+65);f.addColorStop(0,'rgba(224,57,43,0)');f.addColorStop(1,'rgba(224,57,43,.45)');g.fillStyle=f;g.fillRect(EL_X0,Y,l,65)}
+  for(let i=0;i<4;i++)dsRolo(EL_X0+22+i*40.7,Y+52,i%2?-t:t,.95);
+  dsPiso(-70,EL_X0,0);dsPiso(EL_X1,550,0);
+  /* guias do elevador e a parada de cima */
+  g.strokeStyle='rgba(150,160,170,.35)';g.lineWidth=1.5;g.setLineDash([5,4]);
+  for(const x of [EL_X0,EL_X1]){g.beginPath();g.moveTo(x,60);g.lineTo(x,Y);g.stroke()}
+  if(!aberto){g.strokeStyle='rgba(232,176,74,.45)';g.strokeRect(EL_X0+1,EL_ALTO,l-2,12)}
+  g.setLineDash([]);
+  /* a plataforma: viga de aço com faixa de perigo, puxada por dois cabos */
+  dsCabo(EL_X0+10,-100,E.y);dsCabo(EL_X1-10,-100,E.y);
+  g.fillStyle='#2c2f35';g.fillRect(EL_X0,E.y,l,13);g.fillStyle='#aeb6bc';g.fillRect(EL_X0,E.y,l,2);
+  g.save();g.beginPath();g.rect(EL_X0,E.y+6,l,6);g.clip();g.fillStyle='#c9a227';
+  for(let x=EL_X0-8;x<EL_X1;x+=14){g.beginPath();g.moveTo(x,E.y+12);g.lineTo(x+7,E.y+12);g.lineTo(x+13,E.y+6);g.lineTo(x+6,E.y+6);g.fill()}
+  g.restore();
+  if(E.f=='aviso'){g.fillStyle=pisca?'rgba(224,57,43,.45)':'rgba(224,57,43,.18)';g.fillRect(EL_X0,E.y,l,13)}
+  if(E.f=='alto'&&E.t<90&&pisca){g.fillStyle='rgba(232,176,74,.6)';g.fillRect(EL_X0,E.y,l,13)} /* vai descer */
+  for(const x of [EL_X0-5,EL_X1+5]){g.fillStyle=E.f!='fechada'&&pisca?'#ff5a46':'#5a1f1a';g.beginPath();g.arc(x,Y-5,3,0,7);g.fill()}
+  dsParedes();
+}
 function dsPonteStage(){
   const Y=DS_POCO.y,p=dsPr();
   dsTerreno();
@@ -349,6 +406,7 @@ function dsFrente(){
 }
 function dsStage(){
   if(dsPonte()){dsPonteStage();return}
+  if(dsElev()){dsElevStage();return}
   const esteira=V&&V.esteira||1,t=frame*.12,Y=DS_POCO.y,meio=(DS_POCO.x0+DS_POCO.x1)/2,poco=ABATEART.poco,px=meio-poco.w/2,py=Y-12;
   g.fillStyle='#0f0b0b';g.fillRect(DS_POCO.x0-2,Y+2,DS_POCO.x1-DS_POCO.x0+4,100);
   /* a esteira corre por cima do piso, mostrando para que lado leva */
@@ -390,10 +448,11 @@ function dsHud(){
 /* ----- online: a posição dos membros vem de quem criou a sala ----- */
 const DS_NOMES=Object.keys(MEMBRO);
 const dsLinha=G=>[G.who,DS_NOMES.indexOf(G.m),...G.pts.flatMap(p=>[Math.round(p.x),Math.round(p.y)])];
-const dsFoto=()=>({e:V.esteira,m:[Math.round(V.pr.x),Math.round(V.pr.alvo),DS_FASES.indexOf(V.pr.f),V.pr.t|0],r:V.f.map(a=>[a.preso?1:0,a.leva?1:0]),c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),g:V.gibs.slice(0,8).map(dsLinha)});
+const dsFoto=()=>({e:V.esteira,h:[EL_FASES.indexOf(V.el.f),V.el.t|0,Math.round(V.el.y*10)/10],m:[Math.round(V.pr.x),Math.round(V.pr.alvo),DS_FASES.indexOf(V.pr.f),V.pr.t|0],r:V.f.map(a=>[a.preso?1:0,a.leva?1:0]),c:V.f.map(a=>a.carga?dsLinha(a.carga).slice(0,2):0),g:V.gibs.slice(0,8).map(dsLinha)});
 function dsAplica(s){
   if(!s)return;
   V.esteira=s.e<0?-1:1;
+  if(s.h){V.el={f:EL_FASES[s.h[0]]||'fechada',t:+s.h[1]||0,y:+s.h[2]||205};if(dsElev())dsElPoe(V.el.y)}
   if(s.m)V.pr={x:+s.m[0]||0,alvo:+s.m[1]||0,f:DS_FASES[s.m[2]]||'pausa',t:+s.m[3]||0};
   const faz=([who,m,...n])=>V.f[who]&&DS_NOMES[m]?dsGib(V.f[who],DS_NOMES[m],[[n[0]||0,n[1]||0],[n[2]||0,n[3]||0],[n[4]||0,n[5]||0]]):null;
   V.gibs=(s.g||[]).map(faz).filter(Boolean);

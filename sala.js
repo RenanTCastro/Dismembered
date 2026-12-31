@@ -119,11 +119,11 @@ function salaMonta(tipo){
       b.onclick=()=>{salaRival=n;marca()};return{b,fundo,ok}});
   }
   const grande=poe('canvas',[779,213,815,352],'border:4px solid #8d8064;border-radius:14px');grande.width=1440;grande.height=622;
-  const mapas=[['floresta','Floresta',779],['porto','Porto da Tempestade',986],['abate','Desmanche',1193],['ponte','Ponte Rolante',1400]].map(([m,nome,x])=>{
-    const b=poe('button',[x,582,199,180]);b.setAttribute('aria-label',nome);
-    const fundo=poe('div',[0,0,199,180],'background:center/100% 100%','',b);
-    const mini=poe('canvas',[8,8,183,122],'border-radius:8px','',b);mini.width=366;mini.height=244;
-    poe('div',[0,135,199,38],'font-size:19px;text-align:center;line-height:36px;white-space:nowrap',nome,b);
+  const mapas=[['floresta','Floresta',779],['porto','Porto da Tempestade',944],['abate','Desmanche',1109],['ponte','Ponte Rolante',1274],['elevador','Elevador de Sucata',1439]].map(([m,nome,x])=>{
+    const b=poe('button',[x,582,157,180]);b.setAttribute('aria-label',nome);
+    const fundo=poe('div',[0,0,157,180],'background:center/100% 100%','',b);
+    const mini=poe('canvas',[8,8,141,122],'border-radius:8px','',b);mini.width=282;mini.height=244;
+    poe('div',[6,133,145,40],'font-size:16px;line-height:18px;display:flex;align-items:center;justify-content:center;text-align:center',nome,b);
     b.onclick=()=>{salaMapa=m;marca()};return{m,b,fundo,mini}});
   const vai=dourado(online?'Criar sala':'Jogar',[1262,797,370,108],47,()=>{
     if(online&&!room)return;

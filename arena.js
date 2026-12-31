@@ -10,7 +10,7 @@ const arCam={x:240,y:130,z:.8};
 /* altura da plataforma naquele ponto; o terreno (chão em rampa) é sólido em qualquer altura */
 const arY=(p,x)=>p.terreno?p.terreno(x):p.y;
 const arUnder=(x,y,skip)=>{let best=null,h=1e9;for(const p of PLATS)if(p!==skip&&x>=p.x0&&x<=p.x1){const py=arY(p,x);if((p.terreno||py>=y-1)&&py<h){best=p;h=py}}return best};
-const duFechada=()=>duMap=='abate'||duMap=='ponte'; /* mapas com paredes e câmera parada */
+const duFechada=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'; /* mapas com paredes e câmera parada */
 const duGround=(x,y,skip)=>{if(!duStage)return groundY(x);const p=arUnder(x,y,skip);return p?arY(p,x):1e9};
 const duX=x=>!duStage?clamp(x,16,W-16):duFechada()?clamp(x,DS_X0+8,DS_X1-8):x;
 const arOut=(x,y)=>!duFechada()&&(x<BLAST.x0||x>BLAST.x1||y>BLAST.y1||y<BLAST.y0);
@@ -100,7 +100,7 @@ function duPoca(x,p){
 function arDrops(){
   const st=V.stains||(V.stains=[]);
   for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.vy+=.16;d.x+=d.vx;d.y+=d.vy;
-    const p=d.vy>0&&PLATS.find(p=>d.x>=p.x0&&d.x<=p.x1&&d.y>=arY(p,d.x)&&d.y-d.vy<arY(p,d.x)+1);
+    const p=d.vy>0&&PLATS.find(p=>!p.el&&d.x>=p.x0&&d.x<=p.x1&&d.y>=arY(p,d.x)&&d.y-d.vy<arY(p,d.x)+1);
     if(p){duPoca(d.x,p);if(Math.random()<.12)st.push({x:Math.round(d.x-d.s),y:Math.round(arY(p,d.x)+rnd(-2,3)),w:d.s*2+(Math.random()<.2?3:0),h:Math.random()<.25?2:1,c:d.c});if(st.length>160)st.shift();drops.splice(i,1)}
     else if(Math.random()<.012||d.y>BLAST.y1)drops.splice(i,1);
   }
