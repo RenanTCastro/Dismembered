@@ -80,14 +80,22 @@ function arStageDraw(){
   if(duMap=='porto')ptStage();
   else{arImg('pedra',m.x0+44,m.y-PLATART.pedra.h+4);
     for(const p of PLATS){const a=PLATART[p.k];arImg(p.k,p.cx-a.w/2,p.y-p.sobra)}}
+  g.imageSmoothingEnabled=true;for(const m of V.pocas||[])fxImg('mancha',m.n,m.x,m.y,0,m.e);
   for(const s of V.stains||[]){g.fillStyle=s.c;g.fillRect(s.x,s.y,s.w,s.h)}
+}
+/* onde cai muito sangue forma uma poça, que cresce até um limite */
+function duPoca(x,p){
+  if(x<p.x0+6||x>p.x1-6)return;
+  const l=V.pocas||(V.pocas=[]),m=l.find(m=>m.p==p&&Math.abs(m.x-x)<12);
+  if(m){m.e=Math.min(1.15,m.e+.025);return}
+  if(Math.random()<.18){l.push({p,x,y:p.y+1,n:Math.random()*6|0,e:.4});if(l.length>30)l.shift()}
 }
 /* sangue no ar: o que cai sobre uma plataforma fica manchado até o fim da partida */
 function arDrops(){
   const st=V.stains||(V.stains=[]);
   for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.vy+=.16;d.x+=d.vx;d.y+=d.vy;
     const p=d.vy>0&&PLATS.find(p=>d.x>=p.x0&&d.x<=p.x1&&d.y>=p.y&&d.y-d.vy<p.y+1);
-    if(p){st.push({x:Math.round(d.x-d.s),y:Math.round(p.y+rnd(-2,3)),w:d.s*2+(Math.random()<.2?3:0),h:Math.random()<.25?2:1,c:d.c});if(st.length>700)st.shift();drops.splice(i,1)}
+    if(p){duPoca(d.x,p);if(Math.random()<.12)st.push({x:Math.round(d.x-d.s),y:Math.round(p.y+rnd(-2,3)),w:d.s*2+(Math.random()<.2?3:0),h:Math.random()<.25?2:1,c:d.c});if(st.length>160)st.shift();drops.splice(i,1)}
     else if(Math.random()<.012||d.y>BLAST.y1)drops.splice(i,1);
   }
 }

@@ -17,18 +17,20 @@ const manda=p=>{if(room)room.presence(p).catch(()=>{})};
 
 /* ----- efeitos: o dono grava o que aconteceu e os outros repetem ----- */
 let gravando=false,evs=[],evId=0,quadro=0;
-const grava=(...e)=>{if(gravando){evs.push({f:quadro,e:[++evId,...e]});if(evs.length>60)evs.shift()}};
-const snd0=snd,noise0=noise,bleed0=bleed,dust0=duDust,wound0=wound;
+const grava=(...e)=>{if(gravando){evs.push({f:quadro,e:[++evId,...e]});if(evs.length>120)evs.shift()}};
+const snd0=snd,noise0=noise,bleed0=bleed,dust0=duDust,wound0=wound,duFx0=duFx;
 snd=(f,d,v,t)=>{grava('s',r2(f),d,v,t);snd0(f,d,v,t)};
 noise=(d,v)=>{grava('n',d,v);noise0(d,v)};
 bleed=(x,y,n,vx=0,vy=0,sp=1.5)=>{if(n>=6)grava('b',Math.round(x),Math.round(y),Math.round(n),r2(vx),r2(vy),sp);bleed0(x,y,n,vx,vy,sp)};
 duDust=(x,y,n,d=0)=>{grava('d',Math.round(x),Math.round(y),n,d);dust0(x,y,n,d)};
+duFx=(k,x,y,ang=0,esc=1)=>{grava('v',k,Math.round(x),Math.round(y),r2(ang),r2(esc));duFx0(k,x,y,ang,esc)};
 wound=(q,x,y,r)=>{if(gravando){const i=V.f.findIndex(f=>f.c===q.c);if(i>=0)grava('w',i,q.name,r2(x-V.f[i].x),r2(y-V.f[i].y),r)}wound0(q,x,y,r)};
 function repete([,t,...a]){
   if(t=='s')snd0(...a);else if(t=='n')noise0(...a);else if(t=='b')bleed0(...a);else if(t=='d')dust0(...a);
   else if(t=='w'){const f=V.f[a[0]],q=f&&f.c.parts[a[1]];if(q&&!q.gone)wound0(q,f.x+a[2],f.y+a[3],a[4])}
   else if(t=='k')V.sparks.push({x:a[0],y:a[1],t:9,a:rnd(0,6),big:!!a[2]});
   else if(t=='e')fx.push({boom:1,px:a[0],py:a[1],t:14});
+  else if(t=='v'){if(FXART[a[0]])duFx0(...a)}
   else if(t=='m')V.msgs.push({t:70,x:a[0],y:a[1],c:TAGS[a[2]?1:0],s:'TONTO!'});
   if(t=='e'||t=='k')shake=Math.max(shake,t=='e'?10:3);
 }
@@ -41,9 +43,9 @@ function foto(){
     f:V.f.map(a=>[...CAMPOS.map(k=>r2(a[k])),a.c.face,ARMAS.indexOf(a.weapon),Object.keys(MBIT).reduce((n,m)=>n|(a.lost[m]?MBIT[m]:0),0)]),
     i:V.items.slice(0,5).map(o=>[ARMAS.indexOf(o.k),r2(o.x),r2(o.y),r2(o.landed)]),
     k:V.knives.slice(0,4).map(o=>[ARMAS.indexOf(o.k),r2(o.x),r2(o.y),r2(o.rot),r2(o.stuck),o.who]),
-    h:V.shots.slice(0,10).map(o=>[r2(o.x),r2(o.y),r2(o.vx),r2(o.vy)]),
+    h:V.shots.slice(0,10).map(o=>[r2(o.x),r2(o.y),r2(o.vx),r2(o.vy),r2(o.k=='shotgun')]),
     n:V.nades.slice(0,4).map(o=>[r2(o.x),r2(o.y),r2(o.vx),o.t]),
-    e:evs.filter(v=>quadro-v.f<20).map(v=>v.e).slice(-26)};
+    e:evs.filter(v=>quadro-v.f<20).map(v=>v.e).slice(-70)};
   while(JSON.stringify(st).length>3500&&st.e.length)st.e.shift();
   return st;
 }
@@ -70,7 +72,7 @@ function aplica(st){
   });
   V.items=(st.i||[]).map(([k,x,y,l])=>({k:ARMAS[k],x,y,landed:!!l,life:999}));
   V.knives=(st.k||[]).map(([k,x,y,rot,s,who])=>({k:ARMAS[k],x,y,rot,stuck:!!s,who:who?1:0,live:false}));
-  V.shots=(st.h||[]).map(([x,y,vx,vy])=>({x,y,vx,vy}));
+  V.shots=(st.h||[]).map(([x,y,vx,vy,e])=>({x,y,vx,vy,k:e?'shotgun':'pistol'}));
   V.nades=(st.n||[]).map(([x,y,vx,t])=>({x,y,vx,t}));
   for(const e of st.e||[])if(e[0]>N.visto){N.visto=e[0];repete(e)}
 }
@@ -138,7 +140,7 @@ function visitaUpdate(){
     if(a.tx!==undefined){a.x+=(a.tx-a.x)*.45;a.y+=(a.ty-a.y)*.45}
     a.anim++;duPose(a);
   }
-  duStepGibs();
+  duStepGibs();fxStep();
   for(let i=V.dust.length-1;i>=0;i--){const d=V.dust[i];d.x+=d.vx;d.y+=d.vy;d.vx*=.92;d.vy*=.92;if(--d.t<=0)V.dust.splice(i,1)}
   for(let i=V.sparks.length-1;i>=0;i--)if(--V.sparks[i].t<=0)V.sparks.splice(i,1);
   for(let i=fx.length-1;i>=0;i--)if(--fx[i].t<=0)fx.splice(i,1);

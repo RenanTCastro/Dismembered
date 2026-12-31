@@ -12,6 +12,7 @@ function duLose(a,m,vx){
   V.gibs.push({parts:[gu,gl],pts:[A,B,C],l1:u.len,l2:l.len,t:900});if(V.gibs.length>10)V.gibs.shift();
   stump(gu,false);stump(Q[m[0]=='a'?'torso':'pelvis'],false);
   u.gone=u.cut=l.gone=l.cut=true;a.lost[m]=true;a.bleedT=150;a.bleedAt=m[0]=='a'?'torso':'pelvis';
+  if(mode=='duelo')duFxLocal('estouro',old.x,old.y);
   bleed(old.x,old.y,70,vx,-2,2.4);snd(90,.18,.5,'sawtooth');noise(.2,.5);shake=Math.max(shake,6);V.stop=Math.max(V.stop,8);
   V.msgs.push({t:80,x:a.x,y:a.y-80,c:TAGS[a.i],s:m[0]=='a'?'PERDEU O BRAÇO!':'PERDEU A PERNA!'});
   duDrop(a);

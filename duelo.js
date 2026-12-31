@@ -40,7 +40,7 @@ function duFighter(i){
 }
 function duNewRound(){
   people=[];drops=[];tips=[];fx=[];bombs=[];bl.clearRect(0,0,W,H);
-  V.f=[duFighter(0),duFighter(1)];V.items=[];V.knives=[];V.gibs=[];V.msgs=[];V.shots=[];V.nades=[];V.dust=[];V.sparks=[];V.stop=0;V.drop=20;V.over=0;V.intro=70;Object.assign(arCam,{x:240,y:130,z:.8});
+  V.f=[duFighter(0),duFighter(1)];V.items=[];V.knives=[];V.gibs=[];V.msgs=[];V.shots=[];V.nades=[];V.vfx=[];V.pocas=[];V.dust=[];V.sparks=[];V.stop=0;V.drop=20;V.over=0;V.intro=70;Object.assign(arCam,{x:240,y:130,z:.8});
   V.f.forEach(duPose);
 }
 function duNewMatch(){V={score:[0,0],round:1,champion:null,t:0};duNewRound();duUi()}
@@ -159,6 +159,7 @@ function duStrike(a,x,y,dmg,vx,vy,kind){
     a.stun=a.air?TONTO_AR:TONTO;a.block=false;a.swing=a.dash=0;a.hurt=14;a.kx=clamp(a.kx+vx*.6,-7,7);
     V.stop=Math.max(V.stop,6);shake=Math.max(shake,4);V.sparks.push({x,y,t:9,a:rnd(0,6),big:true});
     V.msgs.push({t:70,x:a.x,y:duTop(a)-18,c:TAGS[a.i],s:'TONTO!'});snd(160,.2,.5,'square');noise(.08,.4);return}
+  if(kind!='fist')duFx('jato',x,y,Math.atan2(-.25,vx<0?-1:1),clamp(.5+dmg/40,.6,1.15));
   const q=duNearest(a,x,y),dano=dmg*(q.name=='head'?1.35:1);
   if(duStage)a.pct+=dano;else a.hp-=dano;
   if(kind!='fist'&&kind!='thrown')wound(q,x,y,kind=='blade'?4:3);
@@ -228,8 +229,8 @@ function duAttack(a){
   if(k=='fist'){if(!duSpend(a,COST.fist))return;a.swing=SWING;a.combo=2;noise(.06,.2);return}
   a.ammo--;
   const gun=(q,sp,t,dmg)=>V.shots.push({who:a.i,x:a.x+cx*20,y:my+sy*20,vx:Math.cos(q)*sp,vy:Math.sin(q)*sp,t,dmg,k});
-  if(k=='pistol'){a.shot=10;gun(ang,11,50,18);noise(.09,.55);shake=Math.max(shake,1.5)}
-  else if(k=='shotgun'){a.shot=12;for(let i=0;i<6;i++)gun(ang+rnd(-.13,.13),rnd(8.5,11),16,10);noise(.22,.9);snd(70,.2,.6,'sawtooth');shake=5;a.kx=clamp(a.kx-cx*3.5,-7,7)}
+  if(k=='pistol'){a.shot=10;gun(ang,11,50,18);duFx('clarao_pistola',a.i,0);noise(.09,.55);shake=Math.max(shake,1.5)}
+  else if(k=='shotgun'){a.shot=12;duFx('clarao_escopeta',a.i,0);duFx('cartucho',a.x+cx*10,my+sy*10,ang);for(let i=0;i<6;i++)gun(ang+rnd(-.13,.13),rnd(8.5,11),16,10);noise(.22,.9);snd(70,.2,.6,'sawtooth');shake=5;a.kx=clamp(a.kx-cx*3.5,-7,7)}
   else{const x=a.x+cx*10,y=my-10,T=a.target;let vx=a.c.face*3.6+a.vx,vy=-3.2;
     if(T){const t=36;vx=clamp((T.x-x)/t,-7,7);vy=clamp((T.y-y)/t-.1*(t+1),-7,4)}
     a.throwT=15;V.nades.push({who:a.i,x,y,vx,vy,t:65});snd(200,.1,.3,'triangle')}
@@ -377,7 +378,9 @@ function duUpdate(){
   duStepGibs();
   for(let i=V.shots.length-1;i>=0;i--){const s=V.shots[i],o=V.f[1-s.who];let gone=false;
     for(let n=0;n<3&&!gone;n++){s.x+=s.vx/3;s.y+=s.vy/3;if(duHits(o,s.x,s.y)){duStrike(o,s.x,s.y,s.dmg,Math.sign(s.vx)*2.4,0,s.k);gone=true}}
-    if(gone||--s.t<=0||(duStage?arOut(s.x,s.y):s.x<0||s.x>W||s.y>groundY(s.x)))V.shots.splice(i,1)}
+    const chao=!gone&&(duStage?PLATS.some(p=>!p.fina&&s.x>=p.x0&&s.x<=p.x1&&s.y>=p.y&&s.y<p.y+16):s.y>groundY(s.x));
+    if(gone||chao)duFx(s.k=='shotgun'?'impacto_escopeta':'impacto_pistola',s.x,s.y,Math.atan2(s.vy,s.vx),s.k=='shotgun'?.6:1);
+    if(gone||chao||--s.t<=0||(duStage?arOut(s.x,s.y):s.x<0||s.x>W))V.shots.splice(i,1)}
   for(let i=V.nades.length-1;i>=0;i--){const n=V.nades[i];n.vy+=.2;n.x+=n.vx;n.y+=n.vy;
     if(!duStage&&(n.x<6||n.x>W-6)){n.x=clamp(n.x,6,W-6);n.vx*=-.6}
     const gy=duGround(n.x,n.y-Math.max(0,n.vy)+1)-3;
@@ -387,6 +390,7 @@ function duUpdate(){
   if(!duStage)stepDrops();
   else arDrops();
   if(duStage)arCamera();
+  fxStep();
   for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.t--;if(e.x&&e.t%3==0){const s=Math.sin(e.t*.25);if(s>0)bleed(e.x.x,e.x.y,2+s*2,e.x.x-e.x.ox,-1.4*s,.6)}if(e.t<=0)fx.splice(i,1)}
   if(shake>0)shake*=.85;
   if(V.over>0&&--V.over==0){
@@ -403,6 +407,12 @@ function duWeaponShape(k,x,y,f,center){
   const a=ARMART[k];g.save();g.translate(x,y);g.scale(f,1);
   g.drawImage(a.img,center?-a.w/2:-a.gx,center?-a.h/2:-a.gy,a.w,a.h);g.restore();
 }
+/* ponta do cano da arma na mão, acompanhando a mira e o coice */
+function duCano(a,k){
+  const h=a.c.parts[a.lost.armF?'farmB':'farmF'].b,f=a.c.face,w=ARMART[k],ang=a.aim===null?(f>0?0:Math.PI):a.aim,
+    r=Math.atan2(Math.sin(ang),Math.cos(ang)*f)-a.shot/12*.45,mx=w.w-w.gx,my=2.5-w.gy,c=Math.cos(r),s=Math.sin(r);
+  return[h.x+f*(c*mx-s*my),h.y+s*mx+c*my,Math.atan2(s,f*c)];
+}
 function duDrawHeld(a){
   if(a.down||a.weapon=='fist')return;
   const mao=a.c.parts[a.lost.armF?'farmB':'farmF'],h=mao.b,e=mao.a,f=a.c.face;
@@ -410,7 +420,6 @@ function duDrawHeld(a){
     if(a.weapon=='grenade'){if(!a.throwT)duWeaponShape(a.weapon,h.x,h.y,f);return}
     const ang=a.block?(f>0?-1.3:Math.PI+1.3):a.aim===null?(f>0?0:Math.PI):a.aim;
     g.save();g.translate(h.x,h.y);g.scale(f,1);g.rotate(Math.atan2(Math.sin(ang),Math.cos(ang)*f)-a.shot/12*.45);duWeaponShape(a.weapon,0,0,1);g.restore();
-    if(a.shot>6){const l=a.weapon=='shotgun'?27:14,x=h.x+Math.cos(ang)*l,y=h.y+Math.sin(ang)*l-3;g.fillStyle='rgba(255,220,120,.95)';g.beginPath();g.arc(x,y,a.weapon=='shotgun'?7:4.5,0,7);g.fill();g.fillStyle='#fff';g.fillRect(x-2,y-2,4,4)}
     return}
   /* a lâmina segue o antebraço; o rastro marca o caminho da ponta */
   const fa=Math.atan2(h.y-e.y,h.x-e.x),ang=a.block?-Math.PI/2-f*.2:fa-f*(a.swing>0&&a.combo==2?0:.95);
@@ -450,9 +459,10 @@ function duDraw(){
   }
   for(const n of V.knives){g.save();g.translate(n.x,n.y);g.rotate(n.rot);duWeaponShape(n.k,0,0,1,true);g.restore();
     if(n.stuck&&frame%40<28){const L=look(n.who);text('PEGAR',n.x,n.y-18,7,L.tag)}}
-  for(const s of V.shots){g.strokeStyle='#ffe9a0';g.lineWidth=1.2;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x-s.vx*.7,s.y-s.vy*.7);g.stroke()}
+  for(const s of V.shots)fxImg(s.k=='shotgun'?'chumbo':'bala',0,s.x,s.y,Math.atan2(s.vy,s.vx),s.k=='shotgun'?.7:1);
   for(const n of V.nades){g.save();g.translate(n.x,n.y);g.rotate(n.t*.35*(n.vx<0?1:-1));duWeaponShape('grenade',0,0,1,true);g.restore();R(frame%10<5?'#ff4030':'#501410',n.x-1,n.y-1,2,2)}
-  for(const d of drops)R(d.c,d.x,d.y,d.s,d.s);
+  for(const d of drops)if(d.s>1)fxGota(d);else R(d.c,d.x,d.y,d.s,d.s);
+  fxDraw();
   for(const e of fx)if(e.boom){g.fillStyle=`rgba(255,${120+e.t*9},60,${e.t/14})`;g.beginPath();g.arc(e.px,e.py,(14-e.t)*5,0,7);g.fill()}
   if(!duStage)forestFront();
   if(duAim.on&&!V.f[0].down){const x=duAim.x|0,y=duAim.y|0;for(const [c,d] of [['#14161b',1],['#ffd479',0]]){R(c,x-7+d,y+d,4,1);R(c,x+4+d,y+d,4,1);R(c,x+d,y-7+d,1,4);R(c,x+d,y+4+d,1,4)}}

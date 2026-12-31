@@ -141,10 +141,10 @@ function salaAtualiza(){
 }
 /* as prévias são desenhadas pelo próprio jogo no canvas principal e copiadas; o quadro seguinte o redesenha */
 function salaCena(dest,mapa){
-  const antes=duMap,cam={...arCam},manchas=V.stains;
-  duMap=mapa;V.stains=null;Object.assign(arCam,{x:240,y:130,z:.86});
+  const antes=duMap,cam={...arCam},manchas=V.stains,pocas=V.pocas;
+  duMap=mapa;V.stains=V.pocas=null;Object.assign(arCam,{x:240,y:130,z:.86});
   g.save();g.clearRect(0,0,W,H);arBack();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;arStageDraw();g.restore();g.imageSmoothingEnabled=false;
-  duMap=antes;V.stains=manchas;Object.assign(arCam,cam);
+  duMap=antes;V.stains=manchas;V.pocas=pocas;Object.assign(arCam,cam);
   const h=Math.min(cv.height,cv.width*dest.height/dest.width);
   dest.getContext('2d').drawImage(cv,0,(cv.height-h)*.5,cv.width,h,0,0,dest.width,dest.height);
 }
