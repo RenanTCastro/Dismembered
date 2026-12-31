@@ -64,7 +64,6 @@ function duUi(){
   DU('dpad1').hidden=duCpu||!!duNet;
   DU('dplat').classList.toggle('on',duStage);DU('dchao').classList.toggle('on',!duStage);
   DU('dplat').setAttribute('aria-pressed',duStage);DU('dchao').setAttribute('aria-pressed',!duStage);
-  DU('dflor').classList.toggle('on',duMap=='floresta');DU('dporto').classList.toggle('on',duMap=='porto');
   DU('dmsg').textContent=duCpu?'Mire com o mouse e clique para atacar. A e D andam, Espaço pula, S abaixa, G ou botão direito defende, E joga a arma, Shift ou toque duplo dá dash. Um pulo do chão e três no ar; quem sair da tela perde uma vida.'
     :duNet?'A e D andam, Espaço pula, S desce, mouse ou F ataca, G ou botão direito defende, E joga a arma, Shift dá dash.'
     :'JOGADOR 1: A D S, Espaço pula, mouse ou F ataca, G ou botão direito defende. E joga a arma, Shift dá dash. JOGADOR 2: setas, L ataca, K defende, J joga, I dá dash. ';
@@ -565,7 +564,6 @@ function startDuel(){
 }
 for(const id of ['mAb','mShop','mTurn','mLab','mFree']){const go=DU(id).onclick;DU(id).onclick=()=>{leaveDuel();go()}}
 DU('mDu').onclick=startDuel;
-for(const [id,m] of [['dflor','floresta'],['dporto','porto']])DU(id).onclick=e=>{e.target.blur();duMap=m;if(duNet)duUi();else duNewMatch()};
 /* o teclado só chega ao jogo se ele tiver o foco: qualquer clique nele pega o foco (o canvas cancela o foco padrão) */
 cv.tabIndex=0;cv.style.outline='none';
 addEventListener('pointerdown',()=>{window.focus();cv.focus({preventScroll:true})},true);

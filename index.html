@@ -74,7 +74,7 @@ body.cheia #duelo:hover{opacity:1}body.cheia #duelo #net{margin:0}body.cheia #du
 <div class="row"><button id="dcpu">1 jogador (contra o PC)</button><button id="dtwo">2 jogadores</button><button id="dnew">Nova luta</button><button id="dhelp" aria-pressed="false">Controles</button><button id="dcheia">Tela cheia</button><span id="dvol"></span></div>
 <div class="row" hidden><button id="dplat">Arena: plataformas</button><button id="dchao">Arena: chão da floresta</button></div>
 <div class="row roster" id="dsel0"></div><div class="row roster" id="dsel1"></div>
-<div class="row" id="maps"><button id="dflor">Mapa: Floresta</button><button id="dporto">Porto da Tempestade</button></div>
+<div class="row" id="maps"></div>
 <div class="row" id="net"></div>
 <div id="dmsg"></div>
 <div class="pads"><div class="pad" id="dpad0"><button data-pad="0:left" aria-label="esquerda">◀</button><button data-pad="0:right" aria-label="direita">▶</button><button data-pad="0:jump" aria-label="pular">▲</button><button data-pad="0:duck" aria-label="abaixar">▼</button><button data-pad="0:hit" aria-label="atacar">ATACAR</button><button data-pad="0:block" aria-label="atacar">DEFESA</button><button data-pad="0:toss">JOGAR</button><button data-pad="0:dash">DASH</button></div><div class="pad" id="dpad1" hidden><button data-pad="1:left" aria-label="esquerda">◀</button><button data-pad="1:right" aria-label="direita">▶</button><button data-pad="1:jump" aria-label="pular">▲</button><button data-pad="1:duck" aria-label="abaixar">▼</button><button data-pad="1:hit" aria-label="atacar">ATACAR</button><button data-pad="1:block" aria-label="atacar">DEFESA</button><button data-pad="1:toss">JOGAR</button><button data-pad="1:dash">DASH</button></div></div>
@@ -84,7 +84,6 @@ body.cheia #duelo:hover{opacity:1}body.cheia #duelo #net{margin:0}body.cheia #du
 <script src="zumbis.js"></script>
 <script src="personagens.js"></script>
 <script src="floresta.js"></script>
-<script src="porto.js"></script>
 <script>
 "use strict";
 const W=480,H=270,cv=document.getElementById('c'),g=cv.getContext('2d');

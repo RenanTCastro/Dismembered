@@ -70,7 +70,6 @@ function arCamera(){
 const arImg=(k,x,y,w,h)=>{const p=PLATART[k];if(p.img.complete)g.drawImage(p.img,x,y,w??p.w,h??p.h)};
 function arBack(){
   if(duFechada()){dsBack();return}
-  if(duMap=='porto'){ptBack();return}
   const px=(arCam.x-240),py=(arCam.y-130);
   g.fillStyle='#87988a';g.fillRect(-20,-20,W+40,H+40);
   g.imageSmoothingEnabled=true;
@@ -83,7 +82,6 @@ function arBack(){
 function arStageDraw(){
   const m=PLATS[0];
   if(duFechada())dsStage();
-  else if(duMap=='porto')ptStage();
   else{arImg('pedra',m.x0+44,m.y-PLATART.pedra.h+4);
     for(const p of PLATS){const a=PLATART[p.k];arImg(p.k,p.cx-a.w/2,p.y-p.sobra)}}
   g.imageSmoothingEnabled=true;for(const m of V.pocas||[])fxImg('mancha',m.n,m.x,m.y,0,m.e);
@@ -107,7 +105,6 @@ function arDrops(){
 }
 function arFront(){
   if(duFechada()){dsFrente();return}
-  if(duMap=='porto'){ptRain();return}
   g.imageSmoothingEnabled=true;
   const d=(arCam.x-240)*.25,a=PLATART.galho;
   arImg('galho',-40-d,-22);
@@ -123,29 +120,5 @@ function arOffscreen(){
     g.fillStyle=TAGS[a.i];g.font='bold 9px monospace';g.textAlign='center';g.fillText(look(a.i).name[0],cx,cy+3);g.textAlign='left'}
 }
 
-/* ---------- Porto da Tempestade: mesma disposição de plataformas, outro cenário ---------- */
-let duMap='floresta';
-for(const k in PORTOART){const p=PORTOART[k];p.img=new Image();p.img.src=p.src}
-const ptImg=(k,x,y)=>{const p=PORTOART[k];if(p.img.complete)g.drawImage(p.img,x,y,p.w,p.h)};
-function ptBack(){
-  const p=PORTOART.p_fundo,px=(arCam.x-240),py=(arCam.y-130),x=W/2-p.w/2-clamp(px*.08,-55,55),y=H/2-p.h/2-clamp(py*.08,-32,32);
-  g.fillStyle='#1d2e33';g.fillRect(-20,-20,W+40,H+40);
-  g.imageSmoothingEnabled=true;ptImg('p_fundo',x,y);g.imageSmoothingEnabled=false;
-}
-/* as peças do porto, na ordem de PLATS; o número é quanto do desenho fica acima da linha dos pés */
-const PT_PLAT=[['p_gd',7],['p_pq',7],['p_pq2',8],['p_md',9]];
-function ptStage(){
-  const [m,,,t]=PLATS;
-  ptImg('p_estacas',m.x0+36,m.y-PORTOART.p_estacas.h+3);
-  ptImg('p_bandeiras',t.cx-40,t.y+30);
-  ptImg('p_lanterna',t.cx+48,t.y+28);
-  PLATS.forEach((p,i)=>{const [k,pe]=PT_PLAT[i];ptImg(k,p.cx-PORTOART[k].w/2,p.y-pe)});
-  const l=g.createRadialGradient(t.cx+57,t.y+48,1,t.cx+57,t.y+48,30);l.addColorStop(0,'rgba(255,205,120,.3)');l.addColorStop(1,'rgba(255,205,120,0)');g.fillStyle=l;g.fillRect(t.cx+27,t.y+18,60,60);
-}
-/* chuva e, de vez em quando, um relâmpago; só enfeite */
-function ptRain(){
-  g.strokeStyle='rgba(200,215,220,.32)';g.lineWidth=.7;g.beginPath();
-  for(let i=0;i<90;i++){const s=5+i%4,y=(i*47+frame*s)%(H+30)-15,x=((i*89-frame*s*.35)%(W+40)+W+40)%(W+40)-20;g.moveTo(x,y);g.lineTo(x-s*.35*1.6,y+s*1.6)}
-  g.stroke();
-  const c=frame%520;if(c<4||c>9&&c<13){g.fillStyle='rgba(225,235,255,.16)';g.fillRect(-20,-20,W+40,H+40)}
-}
+/* mapa da partida: todos são de desmanche (ver desmanche.js) */
+let duMap='abate';
