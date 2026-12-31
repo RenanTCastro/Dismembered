@@ -17,12 +17,12 @@ function duLose(a,m,vx){
   V.msgs.push({t:80,x:a.x,y:a.y-80,c:TAGS[a.i],s:m[0]=='a'?'PERDEU O BRAÇO!':'PERDEU A PERNA!'});
   duDrop(a);
 }
-/* sem braço não segura tudo: com um, larga a escopeta; sem nenhum, larga o que tiver */
+/* perdeu um braço, o que estava na mão cai (dá para apanhar de novo com a boca); o que já estava na boca fica */
 function duDrop(a){
   const n=bracos(a);if(n==2)return;
   const gun=a.weapon=='pistol'||a.weapon=='shotgun'||a.weapon=='grenade';
-  if(gun&&(n==0||a.weapon=='shotgun')){V.items.push({k:a.weapon,ammo:a.ammo,x:a.x-a.c.face*22,y:a.y-40,landed:false,life:900});a.ammo=0;a.weapon=a.hasBlade?'blade':'fist'}
-  if(n==0){if(a.hasBlade){a.hasBlade=false;V.knives.push({k:'blade',who:a.i,x:a.x,y:a.y-40,vx:-a.c.face*2,vy:-3,rot:0,live:false,stuck:false})}a.weapon='fist'}
+  if(gun&&(a.weapon=='shotgun'?n==1:n==0)){V.items.push({k:a.weapon,ammo:a.ammo,x:a.x-a.c.face*22,y:a.y-40,landed:false,life:900});a.ammo=0;a.weapon=a.hasBlade?'blade':'fist'}
+  if(n==0){if(a.hasBlade){a.hasBlade=false;V.knives.push({k:'blade',who:a.i,x:a.x,y:a.y-40,vx:-a.c.face*2,vy:-3,rot:0,live:false,stuck:false})}if(!duNaBoca(a))a.weapon='fist'}
 }
 /* quanto cada golpe machuca um membro; com APANHADO ele solta no próximo tiro que o acerte.
    Pistola: 4 tiros. Escopeta: cada chumbo vale meio, então um disparo cheio quase arranca. Facão também conta. */

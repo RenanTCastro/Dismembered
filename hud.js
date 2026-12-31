@@ -48,7 +48,7 @@ function duHud(){
     /* item equipado: quadro grande logo abaixo do painel */
     const cx=r?1280-42:42;g.save();g.translate(cx,121);g.scale(SLOT_K,SLOT_K);g.translate(-cx,-121);
     const sx=X(42,96);hudImg('slot',sx,121);
-    const bate=!bracos(a),k=bate?null:a.weapon,ic=k&&HUDART[k];
+    const bate=!bracos(a)&&!duNaBoca(a),k=bate?null:a.weapon,ic=k&&HUDART[k];
     if(ic){g.save();g.translate(sx+48,168);if(r)g.scale(-1,1);hudImg(k,-ic.w/2,-ic.h/2);g.restore()}
     T(bate?'Cabeçada':ARMS[a.weapon].name,148,165,23,'#f4efe2');
     if(!bate&&a.ammo>0&&k!='blade'&&k!='fist')T('x'+a.ammo,148,197,27,L.tag);
