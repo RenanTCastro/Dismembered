@@ -148,7 +148,7 @@ function duParry(a,x,y,dmg,vx,kind){
   else if(kind!='knife'&&kind!='thrown'){if(duStage)a.pct+=dmg*.25;else a.hp-=dmg*.25}
   V.sparks.push({x,y,t:9,a:rnd(0,6),big:false});V.stop=Math.max(V.stop,melee?5:2);shake=Math.max(shake,2);
   duSom('defesa');
-  if(a.stam<=0){a.stam=0;a.block=false;a.stun=55;duDust(a.x,a.y,12);snd(120,.25,.5,'sawtooth')}
+  if(a.stam<=0){a.stam=0;a.block=false;a.stun=55;duDust(a.x,a.y,12);duSom('exausto')}
   if(a.hp<=0)duKill(a,duNearest(a,x,y),vx,0,kind);
 }
 function duStrike(a,x,y,dmg,vx,vy,kind){
@@ -183,14 +183,14 @@ function duKill(a,q,vx,vy,kind){
   if(kind=='grenade')for(const n of ['head','uarmF','uarmB','thighF','thighB'])if(Math.random()<.55)cut(n);
   if(kind!='grenade'&&kind!='fist'&&kind!='thrown')cut(q.name=='torso'||q.name=='pelvis'?pick(['head','uarmF','uarmB']):q.name);
   const w=V.f[1-a.i];
-  if(!V.over){V.over=170;if(!w.down){V.score[w.i]++;if(V.score[w.i]>=WIN)V.champion=w.i}}
+  if(!V.over){V.over=170;if(!w.down){V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria')}}}
   snd(70,.4,.7,'sawtooth');noise(.3,.7);
 }
 
 function duPuffs(a){duDust(a.x,a.y,14)}
 /* gasta stamina; sem o bastante, a ação não sai e a barra pisca */
 function duSpend(a,v){
-  if(a.stam<v){a.tired=20;return false}
+  if(a.stam<v){if(!a.tired)duSom('exausto');a.tired=20;return false}
   a.stam-=v;a.rest=30;return true}
 /* arremesso do facão: quem joga fica só no soco até buscar */
 function duToss(a){
@@ -201,7 +201,7 @@ function duToss(a){
   const ang=duAngle(a),cx=Math.cos(ang),sy=Math.sin(ang);
   V.knives.push({k,ammo:a.ammo,who:a.i,x:a.x+cx*16,y:duShoulder(a)+sy*16,vx:cx*9,vy:sy*9-.6,rot:ang,live:true,stuck:false});
   if(k=='blade')a.hasBlade=false;
-  a.weapon=a.hasBlade?'blade':'fist';a.ammo=0;a.block=false;a.throwT=15;a.cd=16;noise(.12,.35);snd(300,.12,.2,'triangle');
+  a.weapon=a.hasBlade?'blade':'fist';a.ammo=0;a.block=false;a.throwT=15;a.cd=16;duSom('jogar');
 }
 function duStepKnives(){
   for(let i=V.knives.length-1;i>=0;i--){const n=V.knives[i],a=V.f[n.who],o=V.f[1-n.who];
@@ -220,7 +220,7 @@ function duStepKnives(){
     if(n.k!='blade'){if(n.stuck){V.items.push({k:n.k,ammo:n.ammo,x:n.x,y:n.y+1,landed:true,life:900});V.knives.splice(i,1)}continue}
     /* só o dono pega de volta, e só depois que o facão parou de voar */
     if(!n.live&&!a.down&&!a.out&&bracos(a)&&Math.abs(a.x-n.x)<14&&n.y>duTop(a)-4&&n.y<a.y+6){
-      a.hasBlade=true;if(a.weapon=='fist'){a.weapon='blade';a.cd=8}V.knives.splice(i,1);snd(520,.14,.5,'triangle')}
+      a.hasBlade=true;if(a.weapon=='fist'){a.weapon='blade';a.cd=8}V.knives.splice(i,1);duSom('pegar')}
   }
 }
 function duAttack(a){
@@ -231,15 +231,15 @@ function duAttack(a){
   if(k=='fist'){if(!duSpend(a,COST.fist))return;a.swing=SWING;a.combo=2;noise(.06,.2);duSom('ataque');return}
   a.ammo--;
   const gun=(q,sp,t,dmg)=>V.shots.push({who:a.i,x:a.x+cx*20,y:my+sy*20,vx:Math.cos(q)*sp,vy:Math.sin(q)*sp,t,dmg,k});
-  if(k=='pistol'){a.shot=10;gun(ang,11,50,18);duFx('clarao_pistola',a.i,0);noise(.09,.55);shake=Math.max(shake,1.5)}
-  else if(k=='shotgun'){a.shot=12;duFx('clarao_escopeta',a.i,0);duFx('cartucho',a.x+cx*10,my+sy*10,ang);for(let i=0;i<6;i++)gun(ang+rnd(-.13,.13),rnd(8.5,11),16,10);noise(.22,.9);snd(70,.2,.6,'sawtooth');shake=5;a.kx=clamp(a.kx-cx*3.5,-7,7)}
+  if(k=='pistol'){a.shot=10;gun(ang,11,50,18);duFx('clarao_pistola',a.i,0);duSom('pistola');shake=Math.max(shake,1.5)}
+  else if(k=='shotgun'){a.shot=12;duFx('clarao_escopeta',a.i,0);duFx('cartucho',a.x+cx*10,my+sy*10,ang);for(let i=0;i<6;i++)gun(ang+rnd(-.13,.13),rnd(8.5,11),16,10);duSom('escopeta');shake=5;a.kx=clamp(a.kx-cx*3.5,-7,7)}
   else{const x=a.x+cx*10,y=my-10,T=a.target;let vx=a.c.face*3.6+a.vx,vy=-3.2;
     if(T){const t=36;vx=clamp((T.x-x)/t,-7,7);vy=clamp((T.y-y)/t-.1*(t+1),-7,4)}
-    a.throwT=15;V.nades.push({who:a.i,x,y,vx,vy,t:65});snd(200,.1,.3,'triangle')}
+    a.throwT=15;V.nades.push({who:a.i,x,y,vx,vy,t:65});duSom('jogar')}
   if(a.ammo<=0){a.weapon=a.hasBlade?'blade':'fist';a.cd=Math.max(a.cd,16)}
 }
 function boomDuel(x,y){
-  shake=12;snd(45,.7,.9,'sawtooth');noise(.6,.8);
+  shake=12;duSom('granada');
   const chao=duGround(x,y-6);if(Math.abs(chao-y)<10)duFx('poeira',x,chao+2);
   duFx('explosao',x,y);for(let i=0;i<8;i++)duFx('estilhaco',x,y-4);
   for(const a of V.f){if(a.down||a.out)continue;const cy=(duTop(a)+a.y)/2,d=Math.hypot(a.x-x,cy-y);if(d>52)continue;
@@ -291,13 +291,13 @@ function duStepFighter(a){
   const guard=!!(k.block||aimOf(a).guard);
   /* apertar a defesa no ar: avança com a guarda levantada, uma vez por pulo */
   if(free&&(guard&&!a.prevBlock||k.blockTap)&&a.air&&!a.dash&&a.dashes<DASHES&&!a.swing&&duSpend(a,COST.dash)){
-    a.dir=(k.right?1:0)-(k.left?1:0)||a.c.face;a.c.face=a.dir;a.dash=13;a.dashGuard=true;a.dashes++;a.vy=0;a.flip=0;a.cd=0;noise(.12,.4);snd(240,.12,.25,'triangle')}
+    a.dir=(k.right?1:0)-(k.left?1:0)||a.c.face;a.c.face=a.dir;a.dash=13;a.dashGuard=true;a.dashes++;a.vy=0;a.flip=0;a.cd=0;duSom('dash')}
   a.prevBlock=guard;k.blockTap=false;
   /* dash: no chão ou no ar, escapa dos golpes por um instante */
   const dash=k.dash&&!a.prevDash||k.dashTap;a.prevDash=!!k.dash;k.dashTap=false;
   if(dash&&free&&!a.dashCd&&!a.dash&&!(a.air&&a.dashes>=DASHES)&&duSpend(a,COST.dash)){
     a.dir=(k.right?1:0)-(k.left?1:0)||a.c.face;a.c.face=a.dir;a.dash=a.air?13:11;a.dashGuard=false;a.dashCd=24;a.invul=Math.max(a.invul,9);a.vx=0;a.flip=0;
-    if(a.air){a.dashes++;a.vy=0}duDust(a.x-a.dir*8,a.y,8,a.dir);noise(.12,.4);snd(260,.1,.2,'triangle')}
+    if(a.air){a.dashes++;a.vy=0}duDust(a.x-a.dir*8,a.y,8,a.dir);duSom('dash')}
   a.block=free&&bracos(a)>0&&(guard||a.dash>0&&a.dashGuard)&&a.stam>0&&!a.swing;
   if(a.block){a.stam=Math.max(0,a.stam-.25);if(!a.stam){a.block=false;a.stun=55}}
   else if(!a.stun&&!a.rest)a.stam=Math.min(100,a.stam+.6);
@@ -319,7 +319,7 @@ function duStepFighter(a){
   if(k.jump&&!a.prevJump||k.jumpTap)a.jbuf=9;a.prevJump=!!k.jump;k.jumpTap=false;
   if(a.coyote&&a.jumps==1&&a.jbuf)a.jumps=0;
   if(a.jbuf&&free&&!a.duck&&!a.block&&a.jumps<(duStage&&pernas(a)?4:2)){
-    a.jbuf=0;a.coyote=0;a.air=true;a.vy=a.jumps?-8.4*Math.max(PULO[pernas(a)],.85):-7.9*PULO[pernas(a)];if(a.jumps){a.kx*=.3;a.dash=0} /* o pulo no ar também freia o arremesso */snd(a.jumps?260:180,.09,.22,'triangle');duDust(a.x,a.y,a.jumps?5:7);
+    a.jbuf=0;a.coyote=0;a.air=true;a.vy=a.jumps?-8.4*Math.max(PULO[pernas(a)],.85):-7.9*PULO[pernas(a)];if(a.jumps){a.kx*=.3;a.dash=0} /* o pulo no ar também freia o arremesso */duSom('pulo');duDust(a.x,a.y,a.jumps?5:7);
     if(a.jumps)a.flip=.001;a.jumps++}
   /* abaixar numa plataforma fina faz descer por ela */
   const desce=free&&!!k.duck&&!a.prevDuck;a.prevDuck=!!k.duck;
@@ -331,7 +331,7 @@ function duStepFighter(a){
     else{a.vy=Math.min(11,a.vy+(a.hang?.14:a.swing?.18:.36));a.y+=a.vy}
     if(a.flip){a.flip+=.34;if(a.flip>=Math.PI*2)a.flip=0}
     const gy=duGround(a.x,antes,a.drop?a.dropP:null);
-    if(a.y>=gy&&a.vy>0){a.y=gy;a.air=false;a.vy=0;a.jumps=0;a.flip=0;a.dash=0;a.dashes=0;a.hitstun=0;a.land=9;duDust(a.x,a.y,9);noise(.06,.3)}}
+    if(a.y>=gy&&a.vy>0){a.y=gy;a.air=false;a.vy=0;a.jumps=0;a.flip=0;a.dash=0;a.dashes=0;a.hitstun=0;a.land=9;duDust(a.x,a.y,9);duSom('aterrissa')}}
   else if(duStage){const p=arUnder(a.x,a.y-2);
     if(p&&p.y-a.y<3)a.y=p.y;else{a.air=true;a.vy=0;a.jumps=1;a.coyote=8}}
   else a.y=groundY(a.x);
@@ -376,7 +376,7 @@ function duUpdate(){
     if(it.y>BLAST.y1){V.items.splice(i,1);continue}
     if(!it.landed){it.y+=2;if(it.y>=gy){it.y=gy;it.landed=true;noise(.06,.3)}}
     const a=V.f.find(a=>!a.down&&!a.out&&bracos(a)>(it.k=='shotgun'?1:0)&&Math.abs(a.x-it.x)<13&&it.y>duTop(a)&&it.y<a.y+4);
-    if(a){a.weapon=it.k;a.ammo=it.ammo??ARMS[it.k].ammo;a.cd=10;V.items.splice(i,1);snd(520,.14,.5,'triangle');continue}
+    if(a){a.weapon=it.k;a.ammo=it.ammo??ARMS[it.k].ammo;a.cd=10;V.items.splice(i,1);duSom('pegar');continue}
     if(--it.life<=0)V.items.splice(i,1)}
   duStepKnives();
   duStepGibs();
