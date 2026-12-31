@@ -355,14 +355,28 @@ function dsPiso(x0,x1,passa){
 }
 const dsPr=()=>V&&V.pr||dsPrNovo();
 /* a máquina pendurada: trilho ao fundo; a caixa com as engrenagens passa na frente de todos quando desce */
+/* peça pintada, pelo centro e pelo topo */
+function dsPeca(p,x,y,h=p.h){
+  if(!p.img.complete)return;
+  g.imageSmoothingEnabled=true;g.drawImage(p.img,x-p.w/2,y,p.w,h);g.imageSmoothingEnabled=false;
+}
+/* haste entre dois olhais: as argolas ficam do mesmo tamanho e só o meio estica */
+function dsHaste(x,y0,y1){
+  const p=ABATEART.haste,im=p.img;if(!im.complete)return;
+  const o=p.w/2,c=p.w*4; /* raio da argola em unidades do jogo e em pixels da imagem */
+  g.imageSmoothingEnabled=true;
+  if(y1-y0>p.w)g.drawImage(im,0,c,c,im.height-c*2,x-o,y0+o-.2,p.w,y1-y0-p.w+.4);
+  g.drawImage(im,0,0,c,c,x-o,y0-o,p.w,p.w);g.drawImage(im,0,im.height-c,c,c,x-o,y1-o,p.w,p.w);
+  g.imageSmoothingEnabled=false;
+}
 function dsMaquina(){
   const p=dsPr(),f=dsPrFundo(p),x=p.x,topo=f-PR_ALT,t=frame*(f>165?.3:.1),poco=ABATEART.poco;
-  dsCabo(x-12,10,topo+4);dsCabo(x+12,10,topo+4);
   g.fillStyle='#17181b';g.fillRect(x-PR_MEIA+4,topo,PR_MEIA*2-8,PR_ALT-8);
   dsRolo(x-13,f-12,t,.55);dsRolo(x+13,f-12,-t,.55);
   if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),x-PR_MEIA,f-11,PR_MEIA*2,11)}
-  g.fillStyle='#2c2f35';g.fillRect(x-PR_MEIA,topo-4,PR_MEIA*2,8);g.fillStyle='#c9a227';for(let i=-PR_MEIA+3;i<PR_MEIA-6;i+=14)g.fillRect(x+i,topo-3,7,2);
-  g.fillStyle=p.f=='aviso'&&frame%16<8?'#ff5a46':'#5a1f1a';g.beginPath();g.arc(x,topo-6,3,0,7);g.fill();
+  dsPeca(ABATEART.trave,x,topo-9.4);
+  dsHaste(x-12.6,15,topo-6.4);dsHaste(x+12.6,15,topo-6.4);
+  g.fillStyle=p.f=='aviso'&&frame%16<8?'#ff5a46':'#5a1f1a';g.beginPath();g.arc(x,topo-7,2.6,0,7);g.fill();
 }
 /* o piso em rampa: a chapa do piso recortada no perfil, com uma borda de aço marcando onde se pisa */
 function dsTerreno(){
@@ -410,7 +424,7 @@ function dsPonteStage(){
   const t0=DS_ZONAS[0]-18,t1=DS_ZONAS[2]+18;dsCabo(t0+4,-66,6);dsCabo(t1-4,-66,6);
   dsViga(t0,t1,1); /* o trilho é a própria viga */
   g.fillStyle='#c9a227';for(const z of DS_ZONAS)g.fillRect(z-.75,11,1.5,9);
-  g.fillStyle='#2c2f35';g.fillRect(p.x-24,0,48,15);g.fillStyle='#8a9098';g.fillRect(p.x-18,3,4,4);g.fillRect(p.x+14,3,4,4);
+  dsPeca(ABATEART.carro,p.x,-3.5);
   if(dsPrFundo(p)<=PR_ALTO+1)dsMaquina();
   dsParedes();
 }

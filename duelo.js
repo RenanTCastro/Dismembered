@@ -486,10 +486,9 @@ function duDraw(){
   for(const G of V.gibs)G.parts.forEach(drawPart);
   for(const m of V.msgs)text(m.s,m.x,m.y,9,m.c);
   for(const it of V.items){
-    if(!it.landed){g.strokeStyle='#e8ddc4';g.lineWidth=1;g.beginPath();g.moveTo(it.x-10,it.y-18);g.lineTo(it.x,it.y-3);g.lineTo(it.x+10,it.y-18);g.stroke();
-      g.fillStyle='#e8ddc4';g.beginPath();g.arc(it.x,it.y-18,11,Math.PI,0);g.fill()}
+    if(!it.landed)dsPeca(ABATEART.paraquedas,it.x,it.y-1-ABATEART.paraquedas.h);
     else if(frame%40<26)R('rgba(255,212,121,.45)',it.x-11,it.y+4,22,2);
-    duWeaponShape(it.k,it.x,it.y,1,true);text(ARMS[it.k].name,it.x,it.y-(it.landed?11:33),7,'#ffe9b0');
+    duWeaponShape(it.k,it.x,it.y,1,true);text(ARMS[it.k].name,it.x,it.y-(it.landed?11:35),7,'#ffe9b0');
   }
   for(const n of V.knives){g.save();g.translate(n.x,n.y);g.rotate(n.rot);duWeaponShape(n.k,0,0,1,true);g.restore();
     if(n.stuck&&frame%40<28){const L=look(n.who);text('PEGAR',n.x,n.y-18,7,L.tag)}}
