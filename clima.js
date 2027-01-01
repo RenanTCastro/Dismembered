@@ -83,8 +83,10 @@ const heAtiva=()=>V&&V.champion===null&&!tutAtivo()&&Math.max(V.score[0],V.score
 function climaPasso(){
   triAlarme();
   if(!heAtiva())return;
-  if(V.heSom===undefined)V.heSom=180;
-  if(V.heSom>0&&V.heSom--%30==0)snd(760,.45,.16,'sawtooth');
+  /* a voz espera o "TRITURADO!" acabar (uma fala cortaria a outra) e a sirene vem depois dela */
+  const t=V.heT=(V.heT??-1)+1;
+  if(t==75)duSom('voz_hora_extra');
+  if(t>=160&&t<280&&(t-160)%30==0)snd(760,.45,.16,'sawtooth');
 }
 let heDe=null,heDesde=0;
 function climaLuzes(){
