@@ -33,7 +33,7 @@ textarea{width:100%;box-sizing:border-box;background:#101314;color:#e8ddc4;borde
 <div class="linha" id="poses"></div>
 <div class="linha"><button id="juntas">Mostrar juntas</button><button id="separa">Separar peças</button><button id="pausa">Pausar</button><button id="vira">Virar</button></div>
 <div class="duas">
-  <div class="cx"><div>Ampliado: <b>arraste</b> cabeça, braço, tronco, quadril ou perna</div><canvas id="boneco" width="460" height="560"></canvas></div>
+  <div class="cx"><div>Ampliado: <b>arraste</b> para mover; toque para escolher o tamanho</div><div class="linha"><button id="menor">− Menor</button><button id="maior">+ Maior</button><span id="sel">nenhuma peça escolhida</span></div><canvas id="boneco" width="460" height="560"></canvas></div>
   <div class="cx"><div>Renan (para comparar)</div><canvas id="ref" width="460" height="560"></canvas></div>
   <div class="cx"><div>No tamanho do jogo</div><canvas id="mini" width="200" height="220"></canvas></div>
 </div>
@@ -98,7 +98,7 @@ function monta(img,B,aj){
   };
   parte('head',18,18,1,[[0,aj.cabeca,.5,0]],1);
   parte('torso',20,27,3,[[1,24,0,.5]],aj.tronco);
-  parte('pelvis',16,14,2,[[2,12.5,0,1]],aj.tronco);
+  parte('pelvis',16,14,2,[[2,12.5,0,1]],aj.tronco*aj.quadril);
   for(const [v,i] of [['F',0],['B',1]]){
     parte('uarm'+v,12,19,3,[[3+i,17,0,.5]],aj.bracos);
     parte('farm'+v,12,22,3,[[5+i,13.5,0,1],[7+i,8.6*aj.maos,.4,13]],aj.bracos);
@@ -180,9 +180,9 @@ TRONCO: perfil puro (não 3/4), em pé e reto. Gola redonda, baixa e pequena, no
 Mesma escala entre todas as peças. Sem texto, sem sombra no chão, sem armas.
 Use a imagem anexa (folha do Renan) como molde de tamanhos e posições: só troque a aparência.`;
 /* ---------- tela ---------- */
-const PADRAO={cabeca:17,tronco:1,troncoLargura:1,bracos:1,pernas:1,maos:1,pes:1,pescocoBaixo:.6,pescocoTras:.9,ombroBaixo:8,ombroTras:4.2,troncoX:0,troncoY:0,quadrilX:0,quadrilY:0,pernasX:0,pernasY:0};
+const PADRAO={cabeca:17,quadril:1,tronco:1,troncoLargura:1,bracos:1,pernas:1,maos:1,pes:1,pescocoBaixo:.6,pescocoTras:.9,ombroBaixo:8,ombroTras:4.2,troncoX:0,troncoY:0,quadrilX:0,quadrilY:0,pernasX:0,pernasY:0};
 const CTL=[['cabeca','Altura da cabeça',12,24,.5],['pescocoBaixo','Pescoço: descer',-4,6,.1],['pescocoTras','Pescoço: para trás',-5,6,.1],['ombroBaixo','Ombro: descer',2,16,.2],['ombroTras','Ombro: para trás',-3,10,.2],
-  ['tronco','Tamanho do tronco',.7,1.4,.02],['troncoLargura','Largura do tronco',.7,1.8,.05],['bracos','Tamanho dos braços',.7,1.4,.02],['pernas','Tamanho das pernas',.7,1.3,.02],['maos','Tamanho das mãos',.6,1.6,.05],['pes','Tamanho dos pés',.6,1.6,.05],
+  ['tronco','Tamanho do tronco',.7,1.4,.02],['quadril','Tamanho do quadril',.6,1.6,.02],['troncoLargura','Largura do tronco',.7,1.8,.05],['bracos','Tamanho dos braços',.7,1.4,.02],['pernas','Tamanho das pernas',.7,1.3,.02],['maos','Tamanho das mãos',.6,1.6,.05],['pes','Tamanho dos pés',.6,1.6,.05],
   ['troncoX','Tronco: para a frente',-8,8,.1],['troncoY','Tronco: descer',-8,8,.1],['quadrilX','Quadril: para a frente',-8,8,.1],['quadrilY','Quadril: descer',-8,8,.1],['pernasX','Pernas: para a frente',-8,8,.1],['pernasY','Pernas: descer',-8,8,.1]];
 const estado={nome:'',img:null,B:null,pecas:null},refe={pecas:null};
 const A=lutador(),R=lutador();
@@ -218,19 +218,28 @@ function pecaEm(e){if(!estado.pecas)return null;
   for(const folga of[0,1.5])for(const q of lista){const im=estado.pecas[q.nome],[ax,ay]=base(A,q,ajA);
     const m=new DOMMatrix().translate(ax,ay).rotate((Math.atan2(q.b.y-q.a.y,q.b.x-q.a.x)+(q.up?Math.PI/2:-Math.PI/2))*180/Math.PI).scale(A.c.face,1).inverse(),d=im.cv.getContext('2d');
     for(const[ox,oy]of[[0,0],[folga,0],[-folga,0],[0,folga],[0,-folga]]){const p=m.transformPoint(new DOMPoint(wx+ox,wy+oy)),u=(p.x+im.w/2)*K|0,v=(p.y+(q.up?q.len+im.pad:im.pad))*K|0;
-      if(u>=0&&v>=0&&u<im.cv.width&&v<im.cv.height&&d.getImageData(u,v,1,1).data[3]>128)return q.nome}}
+      if(u>=0&&v>=0&&u<im.cv.width&&v<im.cv.height&&d.getImageData(u,v,1,1).data[3]>128){const y=v/K;pecaEm.ponta=/^farm/.test(q.nome)&&y>13*ajA.bracos+1?'maos':/^shin/.test(q.nome)&&y>15*ajA.pernas+1?'pes':null;return q.nome}}}
   return null}
 /* quais números cada peça mexe: [horizontal, vertical, sinal do horizontal] */
 const MOVE=n=>n=='head'?['pescocoTras','pescocoBaixo',-1]:/arm/.test(n)?['ombroTras','ombroBaixo',-1]:[GRUPO[n]+'X',GRUPO[n]+'Y',1];
-cvB.addEventListener('pointerdown',e=>{const n=pecaEm(e);if(!n)return;const[h,v,s]=MOVE(n);pega={h,v,s,p:noCanvas(e),h0:ajA[h],v0:ajA[v]};cvB.setPointerCapture(e.pointerId);cvB.style.cursor='grabbing'});
+/* tamanho: qual controle cada peça usa */
+const TAM={cabeca:'Cabeça',tronco:'Tronco',quadril:'Quadril',bracos:'Braços',maos:'Mãos',pernas:'Pernas',pes:'Pés'};
+let sel=null;
+const tamDe=n=>pecaEm.ponta||(n=='head'?'cabeca':n=='torso'?'tronco':n=='pelvis'?'quadril':/arm/.test(n)?'bracos':'pernas');
+function mostraSel(){$('sel').textContent=sel?TAM[sel]+': '+(+ajA[sel]).toFixed(2):'nenhuma peça escolhida'}
+function muda(sinal){if(!sel)return;const c=CTL.find(c=>c[0]==sel),passo=sel=='cabeca'?.5:.04;
+  ajA[sel]=+Math.min(c[3],Math.max(c[2],ajA[sel]+sinal*passo)).toFixed(2);pintaAjustes();remonta();mostraSel()}
+$('menor').onclick=()=>muda(-1);$('maior').onclick=()=>muda(1);
+cvB.addEventListener('wheel',e=>{const n=pecaEm(e);if(!n)return;e.preventDefault();sel=tamDe(n);muda(e.deltaY<0?1:-1)},{passive:false});
+cvB.addEventListener('pointerdown',e=>{const n=pecaEm(e);if(!n)return;sel=tamDe(n);mostraSel();const[h,v,s]=MOVE(n);pega={h,v,s,p:noCanvas(e),h0:ajA[h],v0:ajA[v]};cvB.setPointerCapture(e.pointerId);cvB.style.cursor='grabbing'});
 cvB.addEventListener('pointermove',e=>{if(!pega)return;const[x,y]=noCanvas(e),lim=(k,val)=>{const c=CTL.find(c=>c[0]==k);return+Math.min(c[3],Math.max(c[2],val)).toFixed(2)};
   ajA[pega.h]=lim(pega.h,pega.h0+pega.s*A.c.face*(x-pega.p[0])/ESC);ajA[pega.v]=lim(pega.v,pega.v0+(y-pega.p[1])/ESC);pintaAjustes();$('saida').value=JSON.stringify({personagem:estado.nome,...ajA})});
 for(const t of['pointerup','pointercancel'])cvB.addEventListener(t,()=>{pega=null;cvB.style.cursor=''});
 /* no celular: só prende a rolagem quando o dedo começa em cima de uma peça */
 cvB.addEventListener('touchstart',e=>{if(pecaEm(e.touches[0]))e.preventDefault()},{passive:false});
-function pintaAjustes(){for(const[k]of CTL){$('r_'+k).value=ajA[k];$('v_'+k).textContent=(+ajA[k]).toFixed(2)}}
+function pintaAjustes(){if(typeof mostraSel=='function')setTimeout(mostraSel);for(const[k]of CTL){$('r_'+k).value=ajA[k];$('v_'+k).textContent=(+ajA[k]).toFixed(2)}}
 for(const[k,rot,a,b,p]of CTL){const l=document.createElement('label');l.textContent=rot;const r=document.createElement('input');r.type='range';r.id='r_'+k;r.min=a;r.max=b;r.step=p;r.value=PADRAO[k];const v=document.createElement('span');v.id='v_'+k;
-  r.oninput=()=>{ajA[k]=+r.value;v.textContent=(+r.value).toFixed(2);remonta()};$('ajustes').append(l,r,v)}
+  r.oninput=()=>{ajA[k]=+r.value;v.textContent=(+r.value).toFixed(2);remonta();mostraSel()};$('ajustes').append(l,r,v)}
 for(const n in POSES){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{pose=n;for(const o of $('poses').children)o.classList.toggle('on',o===b)};if(n==pose)b.className='on';$('poses').append(b)}
 for(const n in FOLHAS){const b=document.createElement('button');b.textContent=FOLHAS[n].nome;b.onclick=()=>carrega(FOLHAS[n].src,n,FOLHAS[n].furo);$('prontos').append(b)}
 $('arq').onchange=e=>{const f=e.target.files[0];if(f)carrega(URL.createObjectURL(f),f.name.replace(/\.\w+$/,''));e.target.value=''};
