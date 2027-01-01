@@ -190,6 +190,8 @@ AJUSTE={...PADRAO};
 const ajA={...PADRAO};
 function remonta(){if(!estado.B)return;estado.pecas=monta(estado.img,estado.B,ajA);
   $('saida').value=JSON.stringify({personagem:estado.nome,...ajA});}
+/* tapa o buraco do ombro que algumas folhas trazem desenhado */
+function tapa(x,furo){if(!furo)return;x.fillStyle='rgb('+x.getImageData(582,200,1,1).data.slice(0,3).join(',')+')';x.beginPath();x.ellipse((furo[0]+furo[2])/2,(furo[1]+furo[3])/2,(furo[2]-furo[0])/2,(furo[3]-furo[1])/2,0,0,7);x.fill()}
 function carrega(src,nome,furo){
   const im=new Image();
   im.onload=()=>{
@@ -202,7 +204,7 @@ function carrega(src,nome,furo){
     if(achadas.length!=15){$('aviso').textContent='Achei '+achadas.length+' peças em vez de 15. '+(achadas.length<15?'Há peças encostadas (uma caixa pegando duas) ou faltando.':'Há peças quebradas em pedaços ou sujeira no fundo.')+' Isso é problema da folha: gere de novo.';
       $('veredito').innerHTML='<span class="ruim">É o desenho:</span> o número de peças está errado.';$('diag').innerHTML='';$('prompt').value=PEDIDO;return}
     $('aviso').textContent=opaco?'A folha veio com fundo branco; tirei aqui, mas peça para gerar com fundo transparente.':'';
-    if(furo){x.fillStyle='rgb('+x.getImageData(582,200,1,1).data.slice(0,3).join(',')+')';x.beginPath();x.ellipse((furo[0]+furo[2])/2,(furo[1]+furo[3])/2,(furo[2]-furo[0])/2,(furo[3]-furo[1])/2,0,0,7);x.fill()}
+    tapa(x,furo);
     estado.nome=nome;estado.img=c;estado.B=B;Object.assign(ajA,padraoDe(nome));pintaAjustes();remonta();diagnostica();
   };
   im.src=src;
@@ -238,10 +240,10 @@ $('pausa').onclick=e=>{parado=!parado;e.target.classList.toggle('on',parado)};
 $('vira').onclick=()=>face*=-1;
 $('zera').onclick=()=>{Object.assign(ajA,padraoDe(estado.nome));pintaAjustes();remonta()};
 $('copia').onclick=e=>{$('prompt').select();navigator.clipboard?.writeText($('prompt').value).catch(()=>document.execCommand('copy'));e.target.textContent='Copiado'};
-{const im=new Image();im.onload=()=>{const c=mk(im.width,im.height);c.getContext('2d').drawImage(im,0,0);refe.pecas=monta(c,ordena(acha(c)),PADRAO)};im.src=FOLHAS.renan.src}
+{const im=new Image();im.onload=()=>{const c=mk(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);tapa(x,FOLHAS.renan.furo);refe.pecas=monta(c,ordena(acha(c)),padraoDe('renan'))};im.src=FOLHAS.renan.src}
 let antes=0;
 (function passo(t){requestAnimationFrame(passo);if(t-antes<16)return;antes=t;
-  if(!parado){frame++;AJUSTE=ajA;anima(A);AJUSTE=PADRAO;anima(R)}
+  if(!parado){frame++;AJUSTE=ajA;anima(A);AJUSTE=padraoDe('renan');anima(R)}
   if(estado.pecas){desenha($('boneco'),A,estado.pecas,ESC,true);desenha($('mini'),A,estado.pecas,2.25,false)}
   if(refe.pecas)desenha($('ref'),R,refe.pecas,5.6,true);
 })(0);

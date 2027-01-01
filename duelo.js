@@ -8,7 +8,7 @@ const TONTO=90,TONTO_AR=35; /* arma de fogo jogada não fere: deixa tonto (no ar
 const ARMS={fist:{name:'Soco',cd:16},blade:{name:'Facão',cd:19},pistol:{name:'Pistola',cd:13,ammo:6},shotgun:{name:'Escopeta',cd:32,ammo:3},grenade:{name:'Granada',cd:30,ammo:2}};
 /* personagens para escolher; o ombro é o encaixe do braço no desenho */
 const CHARS=[
-  {name:'RENAN',set:'renan',neck:[.6,.9],shoulder:[8,4.2]},
+  {name:'RENAN',set:'renan',neck:[-1.54,-1.48],shoulder:[6.45,5.15]},
   {name:'DIOGO',set:'diogo',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'VINICIUS',set:'vinicius',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'LUAN',set:'luan',neck:[.6,.9],shoulder:[8,4.2]},
