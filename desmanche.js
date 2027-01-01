@@ -7,9 +7,9 @@
 const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz';
 const dsPonte=()=>duMap=='ponte';
 const dsElev=()=>duMap=='elevador';
-/* Prensa Central (a chave do mapa continua 'abate'): o triturador é um bloco fixo no chão, no meio */
+/* Prensa Central (a chave do mapa continua 'abate'): o triturador fica no meio, rente ao piso */
 const dsPrensa=()=>duMap=='abate';
-const PN_MEIA=33,PN_ALT=34;
+const PN_MEIA=33,PN_ALT=10; /* altura que os dentes alcançam acima do piso */
 const pnPega=(x,y,folga=0)=>Math.abs(x-240)<PN_MEIA+folga&&y>DS_POCO.y-PN_ALT;
 const dsPerdidos=a=>Object.keys(MEMBRO).filter(m=>a.lost[m]).length;
 const DS_POCO={x0:195,x1:285,y:205},DS_MEU=60,DS_DELE=25, /* idade mínima do membro para voltar sozinho / ser pego sozinho: senão volta antes de cair */
@@ -85,7 +85,7 @@ function dsPrStep(){
   if(p.f=='baixo'){shake=Math.max(shake,9);duSom('granada')}
 }
 /* boca que dá para mirar agora: o poço, ou a máquina enquanto está embaixo */
-const dsBoca=()=>dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):dsPrensa()?{x:240,y:DS_POCO.y-14,min:130}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
+const dsBoca=()=>dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):dsPrensa()?{x:240,y:DS_POCO.y,min:130}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -210,7 +210,7 @@ function dsTritura(a){
     return}
   duSom('granada');dsSangraPoco(a.x,160);dsMorre(a,'TRITURADO!');
 }
-/* o que encosta no bloco da prensa é moído */
+/* o que encosta nas engrenagens é moído */
 function pnStep(){
   if(V.intro)return;
   for(const a of V.f)if(!a.out&&!a.down&&!a.preso&&!(a.invul>0)&&pnPega(a.x,a.y,6)){dsTritura(a);a.cesta=null}
@@ -318,7 +318,7 @@ function pnThink(a){
   let k;
   if(dsCarregando(a)){
     k={left:false,right:false,jump:false,duck:false,hit:false,block:false};
-    if(!a.air&&Math.abs(d)>PN_MEIA+12&&Math.abs(d)<125){a.c.face=-lado;a.target={x:240,y:DS_POCO.y-14};a.aim=Math.atan2(20,-d);k.toss=!a.prevToss}
+    if(!a.air&&Math.abs(d)>PN_MEIA+12&&Math.abs(d)<125){a.c.face=-lado;a.target={x:240,y:DS_POCO.y};a.aim=Math.atan2(34,-d);k.toss=!a.prevToss}
     else if(a.segura>300)dsLivra(a,k);
     else{const alvo=240+lado*80;k.left=alvo<a.x-6;k.right=alvo>a.x+6}
   }else{k={...dsThinkPonte(a)};ciAltura(a,k,null)}
@@ -508,15 +508,15 @@ function dsFrente(){
   if(!dsPonte()||dsPrFundo(dsPr())<=PR_ALTO+1)return;
   g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;dsMaquina();g.restore();g.imageSmoothingEnabled=false;
 }
-/* o bloco do triturador, assentado no piso */
+/* o triturador embutido no piso: só os dentes passam da linha dos pés */
 function pnDesenha(){
-  const Y=DS_POCO.y,x0=240-PN_MEIA,l=PN_MEIA*2,topo=Y-PN_ALT,t=frame*.14,poco=ABATEART.poco;
-  g.fillStyle='#17181b';g.fillRect(x0,topo+8,l,PN_ALT-8);
-  dsRolo(240-15,topo+15,t,.62);dsRolo(240+15,topo+15,-t,.62);
-  if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),x0-4,Y-14,l+8,15)}
-  /* mourões com faixa de perigo nas duas pontas */
-  for(const x of [x0-4,x0+l-1]){g.fillStyle='#c9a227';g.fillRect(x,topo+8,5,PN_ALT-8);g.fillStyle='#17181b';
-    for(let y=topo+11;y<Y-3;y+=8)g.fillRect(x,y,5,3.5);g.fillStyle='#aeb6bc';g.fillRect(x,topo+8,5,1.5)}
+  const Y=DS_POCO.y,x0=240-PN_MEIA,l=PN_MEIA*2,t=frame*.14,poco=ABATEART.poco;
+  g.fillStyle='#0f0b0b';g.fillRect(x0,Y,l,22);
+  g.save();g.beginPath();g.rect(x0,Y-14,l,34);g.clip();
+  dsRolo(240-16,Y+6,t,.62);dsRolo(240+16,Y+6,-t,.62);g.restore();
+  if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),x0-4,Y+7,l+8,16)}
+  /* bordas com faixa de perigo, rentes ao piso */
+  for(const x of [x0-8,x0+l]){g.fillStyle='#c9a227';g.fillRect(x,Y,8,6);g.fillStyle='#17181b';g.fillRect(x+2,Y,3,6)}
 }
 function dsStage(){
   if(dsCirc()){ciStage();return}
