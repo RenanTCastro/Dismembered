@@ -510,9 +510,9 @@ function duDraw(){
   if(tutAtivo())tutDesenha();
   if(V.intro>0){if(V.intro>22||!avisoDesenha('LUTEM!',240,102))text(V.intro>22?'PREPARAR...':'LUTEM!',240,110,22,'#ffd479');if(dsOn())text('JOGUE O OUTRO NO TRITURADOR',240,V.intro>22?126:136,9,'#e8ddc4')}
   if(!duStage&&V.over>0&&V.over<150){const w=V.f.find(a=>!a.down);text(w?w.c&&look(w.i).name+' LEVOU O ROUND':'EMPATE',240,110,18,w?TAGS[w.i]:'#fff')}
-  /* o som do fim é de cada tela: no online, um vence e o outro é derrotado */
-  if(V.champion!==null&&!V.somFim){V.somFim=1;for(const k of duPerdi()?['voz_derrotado']:['vitoria','voz_vitoria'])duSomLocal(k)}
-  if(V.champion!==null&&V.over<0){R('rgba(10,10,16,.6)',0,80,W,64);const t=duPerdi()?'DERROTADO!':'VITÓRIA!';if(!avisoDesenha(t,240,112))text(t,240,120,26,duPerdi()?'#e0522f':'#ffd479')}
+  /* fim da luta: a tela e o som aparecem juntos. É de cada tela: no online, um vence e o outro é derrotado */
+  if(V.champion!==null&&V.over<0&&!salaEl&&!tutAtivo()){salaAbre('fim');for(const k of duPerdi()?['voz_derrotado']:['vitoria','voz_vitoria'])duSomLocal(k)}
+  else if(V.champion===null&&salaTipo=='fim')salaFecha(); /* o dono da sala pediu revanche */
   g.restore();
 }
 

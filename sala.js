@@ -28,6 +28,9 @@ function salaTroca(j,acao,code){
 #sala button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #sala canvas{background:none;cursor:default}
 #sala .palco .volume *{position:static}#sala .volume input{flex:1;height:36px}#sala .volume output{text-align:right}
+#sala .fim-botao{border:5px solid #8d7444;border-radius:18px;background:#25221fe6;font-size:42px}
+#sala .fim-botao.ouro{border-color:#f2c14e;background:#9a2f22}
+#sala .fim-botao:hover,#sala .fim-botao.foco{filter:brightness(1.25)}
 #sala .titulo{background:url(${A.pincel}) center/100% 100%;display:flex;align-items:center;padding-left:34px}
 /* dentro do jogo ficam só os botões da partida; personagem e mapa são escolhidos nas telas */
 #dcpu,#dtwo,#dhelp,#maps,#dmsg,#hint.duelo,#duelo .roster{display:none!important}
@@ -36,7 +39,7 @@ function salaTroca(j,acao,code){
 })();
 
 function salaMonta(tipo){
-  const A=SALAART,el=document.createElement('div');el.id='sala';el.setAttribute('role','dialog');el.setAttribute('aria-label',{pausa:'Pausa',opcoes:'Opções',inicio:'Tela inicial',criar:'Criar sala',pc:'Jogar contra o PC',dois:'2 jogadores',controles:'Controles',creditos:'Créditos'}[tipo]);
+  const A=SALAART,el=document.createElement('div');el.id='sala';el.setAttribute('role','dialog');el.setAttribute('aria-label',{pausa:'Pausa',fim:'Fim da luta',opcoes:'Opções',inicio:'Tela inicial',criar:'Criar sala',pc:'Jogar contra o PC',dois:'2 jogadores',controles:'Controles',creditos:'Créditos'}[tipo]);
   const palco=document.createElement('div');palco.className='palco';el.append(palco);
   const poe=(t,[x,y,w,h],css='',txt='',pai=palco)=>{const e=document.createElement(t);e.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;${css}`;if(txt)e.textContent=txt;pai.append(e);return e};
   const bg=(src,x,y,w,h,op=1,esp=false)=>poe('div',[x,y,w,h],`background:url(${src}) center bottom/100% 100%;opacity:${op};${esp?'transform:scaleX(-1);':''}`);
@@ -45,17 +48,35 @@ function salaMonta(tipo){
   const titulo=(t,r,s)=>{const d=poe('div',r,`font-size:${s}px`,t);d.className='titulo';return d};
   const dourado=(t,r,s,f)=>{const b=poe('button',r,moldura(A.botao,'46',30)+`font-size:${s}px;line-height:${r[3]-60}px;color:#fff6dd;text-shadow:0 3px 0 #5a3a10;white-space:nowrap`,t);b.className='ouro';b.onclick=()=>{b.blur();f()};return b};
   const escuro=(t,r,s,f)=>{const b=poe('button',r,moldura(A.voltar,'34',17)+`font-size:${s}px;line-height:${r[3]-34}px;white-space:nowrap`,t);b.onclick=()=>f(b);return b};
-  if(salaPausa)el.style.background='rgba(8,10,12,.72)'; /* a luta fica à mostra, escurecida */
+  if(tipo=='fim')el.style.background='#17191a';
+  else if(salaPausa)el.style.background='rgba(8,10,12,.72)'; /* a luta fica à mostra, escurecida */
   else{
   /* floresta ao fundo, um pouco além do palco para cobrir telas de outra proporção */
   poe('div',[-400,-300,2472,1541],`background:linear-gradient(rgba(22,44,44,.55),rgba(14,30,30,.72)),url(${FOREST.fundo.src}) center/cover`);
   bg(FOREST.torto.src,-190,-40,520,620,.85);bg(FOREST.reto.src,1420,-60,480,606,.85,true);
   bg(FOREST.pedra.src,-30,850,240,110);bg(FOREST.pedra.src,950,872,190,88,1,true);bg(FOREST.samambaia.src,180,862,190,108);bg(FOREST.arbusto.src,1540,860,170,100);
   }
+  if(tipo=='fim')poe('div',[0,0,1672,941],`background:url(${FIMFUNDO}) center/100% 100%`);
   document.body.append(el);
   el.ajusta=()=>{const s=Math.min(innerWidth/1672,innerHeight/941);palco.style.transform=`translate(-50%,-50%) scale(${s})`};el.ajusta();
   const voltar=()=>escuro('◀ Voltar',[44,27,156,57],25,()=>salaVoltar());
 
+  if(tipo=='fim'){
+    const perdi=duPerdi(),v=V.champion,texto=perdi?'DERROTA!':'VITÓRIA!',arte=avisoDe(texto);
+    if(arte){const h=270,w=h*arte.w/arte.h;const i=poe('img',[836-w/2,116,w,h]);i.src=arte.img.src;i.alt=texto}
+    else poe('div',[236,150,1200,200],`font-size:150px;text-align:center;color:${perdi?'#e0522f':'#ffd479'}`,texto);
+    for(const x of[505,1017])poe('div',[x,438,150,4],'background:#a8834a');
+    poe('div',[636,414,400,56],'font-size:46px;line-height:56px;text-align:center',salaNome(look(v)));
+    poe('div',[536,474,600,90],'font-size:78px;line-height:90px;text-align:center',V.score[v]+' – '+V.score[1-v]);
+    const botao=(t,y,h,f,cls)=>{const b=poe('button',[511,y,650,h],'',t);b.className=cls;b.onclick=()=>{if(performance.now()-el.desde>700)f()};return b};
+    el.desde=performance.now(); /* quem ainda estava apertando pulo não reinicia sem querer */
+    let primeiro;
+    if(!duNet||duNet.role=='h')primeiro=botao('▶ Revanche',578,92,()=>{salaFecha();duNewMatch()},'fim-botao ouro');
+    else poe('div',[511,596,650,56],'font-size:32px;line-height:56px;text-align:center;color:#cfc4a4','Esperando o dono da sala...');
+    const menu=botao('Voltar ao menu',694,86,()=>{if(duNet)sair();salaAbre('inicio')},'fim-botao');
+    setTimeout(()=>{if(salaEl===el)(primeiro||menu).focus({preventScroll:true})},750);
+    return el;
+  }
   if(tipo=='inicio'){
     titulo('DISMEMBERED',[120,70,660,150],70).style.paddingLeft='75px';
     dourado('Criar sala',[150,285,520,116],48,()=>salaAbre('criar'));
@@ -205,7 +226,7 @@ function salaAbre(tipo='inicio'){
 /* pausa: parada de verdade só fora do online */
 const salaPausado=()=>salaPausa&&!!salaEl&&!duNet;
 function salaPausar(){if(mode!='duelo'||salaEl)return;salaPausa=true;for(const p of duPad)for(const k in p)p[k]=false;duAim.guard=false;salaAbre('pausa')}
-const salaVoltar=()=>{if(salaTipo=='pausa')salaFecha();else if(salaPausa)salaAbre(salaTipo=='controles'?'opcoes':'pausa');else salaAbre('inicio')};
+const salaVoltar=()=>{if(salaTipo=='fim')return;if(salaTipo=='pausa')salaFecha();else if(salaPausa)salaAbre(salaTipo=='controles'?'opcoes':'pausa');else salaAbre('inicio')};
 function salaTira(){salaEspera=null;salaLista=null;if(salaEl&&salaEl.remove)salaEl.remove();salaEl=null}
 function salaFecha(){salaTira();salaPausa=false;salaTipo='';for(const p of duPad)for(const k in p)p[k]=false}
 addEventListener('resize',()=>salaEl&&salaEl.ajusta());
