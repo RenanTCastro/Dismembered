@@ -32,7 +32,7 @@ let duNet=null;
 const duAim2={on:false,x:0,y:0,click:false,guard:false},aimOf=a=>a.i==0?duAim:duAim2;
 
 function duFighter(i){
-  const x=duStage?(dsOn()?(dsCirc()?(i?362:118):dsPonte()?(i?499:-19):dsElev()?(i?488:-8):i?507:-27):i?340:140):(i?390:90),y0=duStage?arY(PLATS[0],x):groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
+  const x=duStage?(dsOn()?(dsCirc()?(i?362:118):dsRampa()?(i?499:-19):dsElev()?(i?488:-8):i?507:-27):i?340:140):(i?390:90),y0=duStage?arY(PLATS[0],x):groundY(x),L=look(i),c=spawn(x,y0,{set:L.set,skin:L.skin,shirt:L.shirt});people.pop();
   c.dead=true;c.face=i?-1:1;
   /* os braços saem de um ponto próprio, no encaixe desenhado no tronco */
   const sh=P(x,y0-52);c.parts.uarmF.a=sh;c.parts.uarmB.a=sh;
@@ -333,7 +333,7 @@ function duStepFighter(a){
   if(a.aim!==null&&(mine||a.shot>0||k.hit))a.c.face=Math.cos(a.aim)<0?-1:1;
   if(a.c.face!=f0){a.turn=5;if(!a.air)duDust(a.x,a.y,4,a.c.face)}
   a.phase+=a.vx*a.c.face*.125;
-  if(dsPonte()&&!a.air&&Math.abs(a.vx)>.6&&a.anim%5==0&&Math.abs(dsChao(a.x+4)-dsChao(a.x-4))>1)duDust(a.x-a.vx*2,a.y,3,Math.sign(a.vx)); /* escorregando na rampa */
+  if(dsRampa()&&!a.air&&Math.abs(a.vx)>.6&&a.anim%5==0&&Math.abs(dsChao(a.x+4)-dsChao(a.x-4))>1)duDust(a.x-a.vx*2,a.y,3,Math.sign(a.vx)); /* escorregando na rampa */
   if(Math.abs(a.vx)>1.4&&!a.air&&a.anim%9==0){duDust(a.x-a.vx*2,a.y,3,Math.sign(a.vx));noise(.03,.12)}
   a.x=duX(a.x+a.vx+a.kx);a.kx*=duStage&&a.air?.945:.8;
   if(Math.abs(a.kx)>5&&a.anim%3==0)duDust(a.x,a.y-25,2);if(Math.abs(a.kx)<.1)a.kx=0;

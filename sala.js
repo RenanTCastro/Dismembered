@@ -149,11 +149,11 @@ function salaMonta(tipo){
       b.onclick=()=>{salaRival=n;marca()};return{b,fundo,ok}});
   }
   const grande=poe('canvas',[779,213,815,352],'border:4px solid #8d8064;border-radius:14px');grande.width=1440;grande.height=622;
-  const mapas=[['abate','Prensa Central',779],['ponte','Ponte Rolante',944],['elevador','Elevador de Sucata',1109],['anel','Anel de Sucata',1274],['cruz','Cruzamento',1439]].map(([m,nome,x])=>{
-    const b=poe('button',[x,582,157,180]);b.setAttribute('aria-label',nome);
-    const fundo=poe('div',[0,0,157,180],'background:center/100% 100%','',b);
-    const mini=poe('canvas',[8,8,141,122],'border-radius:8px','',b);mini.width=282;mini.height=244;
-    poe('div',[6,133,145,40],'font-size:16px;line-height:18px;display:flex;align-items:center;justify-content:center;text-align:center',nome,b);
+  const mapas=[['abate','Prensa Central',779],['ponte','Ponte Rolante',916],['elevador','Elevador de Sucata',1053],['anel','Anel de Sucata',1190],['cruz','Cruzamento',1327],['ralos','Ralos de Arrasto',1464]].map(([m,nome,x])=>{
+    const b=poe('button',[x,582,129,180]);b.setAttribute('aria-label',nome);
+    const fundo=poe('div',[0,0,129,180],'background:center/100% 100%','',b);
+    const mini=poe('canvas',[8,8,113,122],'border-radius:8px','',b);mini.width=226;mini.height=244;
+    poe('div',[5,133,119,40],'font-size:15px;line-height:17px;display:flex;align-items:center;justify-content:center;text-align:center',nome,b);
     b.onclick=()=>{salaMapa=m;marca()};return{m,b,fundo,mini}});
   const vai=dourado(online?'Criar sala':'Jogar',[1262,797,370,108],47,()=>{
     if(online&&!room)return;

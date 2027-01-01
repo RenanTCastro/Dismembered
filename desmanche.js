@@ -4,8 +4,9 @@
    (pegar, bater, jogar, recolocar) e o triturador no meio do chão destrói para sempre.
    O modo vale nos mapas 'abate' (poço no chão), 'ponte' (triturador pendurado numa ponte rolante)
    e 'elevador' (o piso do meio sobe e abre o poço); o resto do jogo não muda. */
-const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz';
+const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz'||duMap=='ralos';
 const dsPonte=()=>duMap=='ponte';
+const dsRampa=()=>duMap=='ponte'||duMap=='ralos'; /* chão de altura variável */
 const dsElev=()=>duMap=='elevador';
 /* Prensa Central (a chave do mapa continua 'abate'): o triturador fica no meio, rente ao piso */
 const dsPrensa=()=>duMap=='abate';
@@ -22,9 +23,11 @@ const DS_PLATS=[dsPlat(-70,550,205,false),dsPlat(37,165,150,true),dsPlat(315,443
 /* ponte rolante, simétrica: recuo alto nas pontas, rampas e o piso central onde a máquina desce.
    É um chão só, de altura variável (terreno), para ninguém atravessar a emenda num dash */
 const DS_PERFIL=[[-70,162],[31,162],[133,205],[347,205],[449,162],[550,162]];
+const dsPerfil=()=>duMap=='ralos'?RL_PERFIL:DS_PERFIL;
 function dsChao(x){
-  for(let i=1;i<DS_PERFIL.length;i++){const [x1,y1]=DS_PERFIL[i],[x0,y0]=DS_PERFIL[i-1];if(x<=x1)return y0+(y1-y0)*clamp((x-x0)/(x1-x0),0,1)}
-  return DS_PERFIL[DS_PERFIL.length-1][1];
+  const P=dsPerfil();
+  for(let i=1;i<P.length;i++){const [x1,y1]=P[i],[x0,y0]=P[i-1];if(x<=x1)return y0+(y1-y0)*clamp((x-x0)/(x1-x0),0,1)}
+  return P[P.length-1][1];
 }
 const DS_PONTE=[{...dsPlat(-70,550,205,false),terreno:dsChao}];
 /* elevador de sucata: o piso do meio sobe 66 e abre o fosso; os dois lados são fixos */
@@ -62,12 +65,12 @@ ARMS.membro={name:'Membro',cd:20};
 /* troca o chão conforme o mapa escolhido */
 function dsPlats(){
   const ponte=dsPonte();
-  PLATS.splice(0,PLATS.length,...(dsCirc()?CI_PLATS[duMap]:ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
+  PLATS.splice(0,PLATS.length,...(dsCirc()?CI_PLATS[duMap]:dsRalo()?RL_PLATS:ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
   DS_POCO.x0=DS_POCO.x1=-999; /* nenhum mapa tem poço aberto (o do elevador abre em dsElPoe) */
   if(dsElev())dsElPoe(205);
   DS_ALAV.length=0;
 }
-const dsItemX=()=>dsPonte()||dsCirc()?rnd(-50,530):dsElev()?(Math.random()<.5?rnd(-50,140):rnd(340,530)):Math.random()<.5?rnd(-50,180):rnd(300,530);
+const dsItemX=()=>dsRampa()||dsCirc()?rnd(-50,530):dsElev()?(Math.random()<.5?rnd(-50,140):rnd(340,530)):Math.random()<.5?rnd(-50,180):rnd(300,530);
 
 /* ----- o triturador da ponte rolante: anda no trilho, avisa, desce, mói e sobe ----- */
 const DS_ZONAS=[163,240,317],DS_FASES=['pausa','anda','aviso','desce','baixo','sobe'];
@@ -85,7 +88,7 @@ function dsPrStep(){
   if(p.f=='baixo'){shake=Math.max(shake,9);duSom('granada')}
 }
 /* boca que dá para mirar agora: o poço, ou a máquina enquanto está embaixo */
-const dsBoca=()=>dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):dsPrensa()?{x:240,y:DS_POCO.y,min:130}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
+const dsBoca=(a,T)=>dsRalo()?rlBoca(a,T):dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):dsPrensa()?{x:240,y:DS_POCO.y,min:130}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -108,8 +111,8 @@ function dsAgarra(a){
 /* joga o corpo onde o mouse aponta; no teclado, para a frente */
 /* arremesso no poço: mirando a boca (ou, no teclado, de frente para ela e perto), o voo é um arco
    certo até as engrenagens, que passa pela ponte; senão a jogada é livre, como antes */
-const dsNaBoca=(a,T)=>{const B=dsBoca();return!!B&&(T?Math.abs(T.x-B.x)<45&&T.y>B.min&&Math.abs(a.x-B.x)<170:(B.x-a.x)*a.c.face>0&&Math.abs(a.x-B.x)<130)};
-const dsVoo=(x,y)=>{const B=dsBoca();return{t:0,x,y,bx:B.x,by:B.y}};
+const dsNaBoca=(a,T)=>{const B=dsBoca(a,T);return B&&(T?Math.abs(T.x-B.x)<45&&T.y>B.min&&Math.abs(a.x-B.x)<170:(B.x-a.x)*a.c.face>0&&Math.abs(a.x-B.x)<130)?B:null};
+const dsVoo=(x,y,B)=>({t:0,x,y,bx:B.x,by:B.y});
 const DS_VOO=28;
 function dsArco(c){const u=Math.min(1,++c.t/DS_VOO);
   return[c.x+(c.bx-c.x)*u,c.y+(c.by-c.y)*u-60*Math.sin(Math.PI*u)+Math.max(0,c.t-DS_VOO)*4]}
@@ -117,7 +120,7 @@ function dsArremessa(a){
   const o=V.f[1-a.i],T=a.target;dsLarga(a);
   o.x=a.x+a.c.face*10;o.y=a.y-52;
   o.kx=T?clamp((T.x-o.x)/13.5,-9,9):a.c.face*5;o.vy=T?clamp((T.y-o.y)/24-4.5,-8,2):-3;o.hitstun=30;o.flip=.001;
-  if(dsNaBoca(a,T))o.cesta=dsVoo(o.x,o.y);
+  o.jogado=1;const B=dsNaBoca(a,T);if(B)o.cesta=dsVoo(o.x,o.y,B);
   a.throwT=15;a.cd=20;duSom('jogar');
 }
 /* preso: vai em cima de quem carrega e tenta se soltar apertando ataque ou pulo */
@@ -159,7 +162,7 @@ function dsInteract(a){
     /* cai onde o mouse aponta (as contas compensam o atrito do ar); no teclado, um arremesso curto para a frente */
     const h=a.c.parts[a.lost.armF?'farmB':'farmF'].b,T=a.target;
     const G=dsSoltaCarga(a,T?clamp((T.x-h.x-a.c.face*9)/22.3,-8,8):a.c.face*3.5+a.vx,T?clamp((T.y-h.y-96)/22.3,-8,5):-2.5);
-    G.voa=a.i;G.nasceu=V.t;if(dsNaBoca(a,T))G.cesta=dsVoo(G.pts[1].x,G.pts[1].y);a.semPegar=90;a.throwT=15;a.cd=16;duSom('jogar');return true}
+    G.voa=a.i;G.nasceu=V.t;const B=dsNaBoca(a,T);if(B)G.cesta=dsVoo(G.pts[1].x,G.pts[1].y,B);a.semPegar=90;a.throwT=15;a.cd=16;duSom('jogar');return true}
   if(bracos(a)){
     const G=dsAoAlcance(a);
     if(G){V.gibs.splice(V.gibs.indexOf(G),1);G.voa=null;a.carga=G;a.weapon='membro';a.cd=8;duSom('pegar');return true}}
@@ -188,7 +191,7 @@ function dsAuto(a){
   const G=V.gibs.find(G=>G.who!=a.i&&solto(G,DS_DELE));
   if(G){V.gibs.splice(V.gibs.indexOf(G),1);a.carga=G;a.weapon='membro';a.cd=8;duSom('pegar')}
 }
-function dsSangraPoco(x,n){bleed(x,DS_POCO.y+(dsPonte()||dsPrensa()?-12:28),n,rnd(-1,1),-6,3.2);shake=Math.max(shake,6)}
+function dsSangraPoco(x,n){bleed(x,DS_POCO.y+(dsRampa()||dsPrensa()?-12:28),n,rnd(-1,1),-6,3.2);shake=Math.max(shake,6)}
 /* caiu no triturador: inteiro ou quase, ele arranca um membro e cospe de volta; já desmontado, leva o tronco */
 function dsTritura(a){
   a.moido=(a.moido||0)+1;
@@ -201,6 +204,7 @@ function dsTritura(a){
     duLose(a,m,0);if(V.gibs.length>antes)V.gibs.pop(); /* esse não volta */
     let lado;
     if(dsCirc()){const x=ciPonto(V.cir.d)[0];lado=a.x<x?-1:1;a.x=clamp(x+lado*36,DS_X0+10,DS_X1-10);a.y=Math.min(a.y,DS_POCO.y-4)} /* joga para longe da serra */
+    else if(dsRalo()){const r=RL_X[a.x<240?0:1];lado=r<240?1:-1;a.x=r+lado*(RL_MEIA+14);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o meio */
     else if(dsPonte()){lado=a.x<V.pr.x?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o lado livre */
     else if(dsPrensa()){lado=a.x<240?-1:1;a.x=240+lado*(PN_MEIA+14);a.y=Math.min(a.y,DS_POCO.y-PN_ALT-4)}
     else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4;
@@ -226,12 +230,13 @@ function dsStep(){
   if(dsElev())dsElStep();
   if(dsCirc())ciStep();
   if(dsPrensa())pnStep();
+  if(dsRalo())rlStep();
   for(const a of V.f){
     if(a.out||a.down)continue;
     if(a.carga&&!bracos(a))dsSoltaCarga(a);
     if(a.leva&&(!bracos(a)||a.stun||a.hurt))dsLarga(a);
     if(a.preso)continue;
-    if(a.cesta){const [x,y]=dsArco(a.cesta);a.x=x;a.y=y;a.vx=a.vy=a.kx=0;a.air=true;a.hitstun=4;duPose(a);if(dsPonte()&&a.cesta.t>=DS_VOO)a.cesta=null}
+    if(a.cesta){const [x,y]=dsArco(a.cesta);a.x=x;a.y=y;a.vx=a.vy=a.kx=0;a.air=true;a.hitstun=4;duPose(a);if(dsRampa()&&a.cesta.t>=DS_VOO)a.cesta=null}
     const p=!a.air&&arUnder(a.x,a.y-2);/* empurra o lutador só até perto da borda: quem joga ele no poço é o adversário */
     if(p&&p.esteira){const para=p.esteira>0?DS_POCO.x0-16:DS_POCO.x1+16,x=a.x+passo*p.esteira;
       if((para-a.x)*(para-x)>0||(x-a.x)*(para-a.x)>0&&Math.abs(para-a.x)>Math.abs(passo)){a.x=x;duPose(a)}}
@@ -244,8 +249,8 @@ function dsStep(){
   const chao=(x,y)=>Math.abs(y-DS_POCO.y)<9?x<DS_POCO.x0?passo:x>DS_POCO.x1?-passo:0:0;
   for(let i=V.gibs.length-1;i>=0;i--){const G=V.gibs[i],meio=G.pts[1],v=V.t-G.nasceu<DS_PARADO?0:chao(meio.x,meio.y);
     for(const p of G.pts){p.x+=v;p.ox+=v;
-      const h=dsPonte()?dsChao(p.x):DS_POCO.y; /* não afunda no piso (nem na rampa) */
-      if((p.x<DS_POCO.x0||p.x>DS_POCO.x1)&&p.y>h-2&&(dsPonte()||p.y<h+30)){p.y=h-2;p.oy=p.y}
+      const h=dsRampa()?dsChao(p.x):DS_POCO.y; /* não afunda no piso (nem na rampa) */
+      if((p.x<DS_POCO.x0||p.x>DS_POCO.x1)&&p.y>h-2&&(dsRampa()||p.y<h+30)){p.y=h-2;p.oy=p.y}
       if(p.x<DS_X0+4){p.x=DS_X0+4;p.ox=p.x}if(p.x>DS_X1-4){p.x=DS_X1-4;p.ox=p.x}}
     if(G.cesta){const [x,y]=dsArco(G.cesta);
       G.pts.forEach((p,i)=>{p.x=x+(i-1)*4;p.y=y+(i-1)*3;p.ox=p.x;p.oy=p.y})}
@@ -255,7 +260,7 @@ function dsStep(){
     if(G.voa!=null){const o=V.f[1-G.voa];
       if(G.pts.some(p=>duHits(o,p.x,p.y,3))){duStrike(o,meio.x,meio.y,12,Math.sign(meio.x-meio.ox)*3,-1,'thrown');for(const p of G.pts)p.ox=p.x+(p.x-p.ox)*.2;G.voa=null}
       else if(!G.cesta&&Math.hypot(meio.x-meio.ox,meio.y-meio.oy)<1.5)G.voa=null}
-    if(G.cesta&&dsPonte()&&G.cesta.t>=DS_VOO)G.cesta=null;
+    if(G.cesta&&dsRampa()&&G.cesta.t>=DS_VOO)G.cesta=null;
     if(G.pts.every(p=>p.y>DS_POCO.y+22)||dsPonte()&&G.pts.some(p=>dsNaMaquina(p.x,p.y))){V.gibs.splice(i,1);dsSangraPoco(meio.x,70);duSom('osso');V.msgs.push({t:70,x:meio.x,y:130,c:TAGS[G.who],s:(G.m[0]=='a'?'BRAÇO':'PERNA')+' TRITURADO!'})}
   }
   for(let i=V.items.length-1;i>=0;i--){const it=V.items[i];if(it.landed){it.x+=chao(it.x,it.y+6);if(it.x>DS_POCO.x0&&it.x<DS_POCO.x1&&it.y>DS_POCO.y-12||dsPonte()&&dsNaMaquina(it.x,it.y))V.items.splice(i,1)}}
@@ -281,6 +286,7 @@ function dsThink(a){
   if(a.preso){vazio.hit=frame%16<2;return vazio}
   if(dsCirc())return ciThink(a);
   if(dsPrensa())return pnThink(a);
+  if(dsRalo())return rlThink(a);
   if(dsPonte()||dsElev()&&DS_POCO.x0<0)return dsThinkPonte(a); /* sem poço aberto, luta normal */
   let k=vazio,alvo=null;
   const longe=Math.abs(o.x-a.x)>70||o.out;
@@ -452,7 +458,7 @@ function dsMaquina(){
 }
 /* o piso em rampa: a chapa do piso recortada no perfil, com uma borda de aço marcando onde se pisa */
 function dsTerreno(){
-  const a=ABATEART.piso,perfil=()=>DS_PERFIL.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));
+  const a=ABATEART.piso,perfil=()=>dsPerfil().forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));
   g.save();g.beginPath();perfil();g.lineTo(DS_X1,300);g.lineTo(DS_X0,300);g.closePath();g.clip();
   g.fillStyle='#24262b';g.fillRect(DS_X0,150,DS_X1-DS_X0,160);
   for(let x=DS_X0;x<DS_X1;x+=a.w){dsImg('piso',x,162);dsImg('piso',x,162+a.h-2)}
@@ -521,6 +527,7 @@ function pnDesenha(){
 function dsStage(){
   if(dsCirc()){ciStage();return}
   if(dsPonte()){dsPonteStage();return}
+  if(dsRalo()){rlStage();return}
   if(dsElev()){dsElevStage();return}
   dsPiso(-85,565,0);
   for(const p of PLATS)if(p.fina){
