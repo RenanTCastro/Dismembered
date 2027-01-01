@@ -98,7 +98,7 @@ function dsMorre(a,texto){
   if(a.preso){a.preso=false;w.leva=false}
   a.out=1e9;a.kx=a.vx=a.vy=0;shake=14;duSom('osso');duSom('dano');
   V.msgs.push({t:120,x:240,y:110,c:TAGS[a.i],s:texto});
-  if(!V.over){V.over=170;V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria');duSom('voz_vitoria')}}
+  if(!V.over){V.over=170;V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i}}
 }
 function dsLarga(a){const o=V.f[1-a.i];if(!a.leva)return;a.leva=false;o.preso=false;o.flip=0;o.air=true;o.vy=0;o.jumps=1}
 function dsAgarra(a){

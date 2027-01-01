@@ -29,6 +29,8 @@ const duAngle=a=>a.aim??(a.c.face>0?0:Math.PI);
 const duPad=[{},{}];
 /* partida online (ver online.js) e a mira do adversário remoto */
 let duNet=null;
+/* quem joga nesta tela perdeu? dois na mesma tela e quem só assiste veem a vitória */
+const duPerdi=()=>{const eu=duNet?duNet.role=='h'?0:assistindo()?null:1:duCpu?0:null;return eu!==null&&V.champion!==eu};
 const duAim2={on:false,x:0,y:0,click:false,guard:false},aimOf=a=>a.i==0?duAim:duAim2;
 
 function duFighter(i){
@@ -198,7 +200,7 @@ function duKill(a,q,vx,vy,kind){
   if(kind=='grenade')for(const n of ['head','uarmF','uarmB','thighF','thighB'])if(Math.random()<.55)cut(n);
   if(kind!='grenade'&&kind!='fist'&&kind!='thrown')cut(q.name=='torso'||q.name=='pelvis'?pick(['head','uarmF','uarmB']):q.name);
   const w=V.f[1-a.i];
-  if(!V.over){V.over=170;if(!w.down){V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria');duSom('voz_vitoria')}}}
+  if(!V.over){V.over=170;if(!w.down){V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i}}}
   snd(70,.4,.7,'sawtooth');noise(.3,.7);
 }
 
@@ -508,7 +510,9 @@ function duDraw(){
   if(tutAtivo())tutDesenha();
   if(V.intro>0){if(V.intro>22||!avisoDesenha('LUTEM!',240,102))text(V.intro>22?'PREPARAR...':'LUTEM!',240,110,22,'#ffd479');if(dsOn())text('JOGUE O OUTRO NO TRITURADOR',240,V.intro>22?126:136,9,'#e8ddc4')}
   if(!duStage&&V.over>0&&V.over<150){const w=V.f.find(a=>!a.down);text(w?w.c&&look(w.i).name+' LEVOU O ROUND':'EMPATE',240,110,18,w?TAGS[w.i]:'#fff')}
-  if(V.champion!==null&&V.over<0){R('rgba(10,10,16,.6)',0,72,W,86);const arte=avisoDesenha('VITÓRIA!',240,100);text(look(V.champion).name+' VENCEU',240,arte?136:118,arte?13:22,TAGS[V.champion]);text('Clique em "Nova luta" ou aperte START no controle',240,arte?150:138,9,'#fff')}
+  /* o som do fim é de cada tela: no online, um vence e o outro é derrotado */
+  if(V.champion!==null&&!V.somFim){V.somFim=1;for(const k of duPerdi()?['voz_derrotado']:['vitoria','voz_vitoria'])duSomLocal(k)}
+  if(V.champion!==null&&V.over<0){R('rgba(10,10,16,.6)',0,80,W,64);const t=duPerdi()?'DERROTADO!':'VITÓRIA!';if(!avisoDesenha(t,240,112))text(t,240,120,26,duPerdi()?'#e0522f':'#ffd479')}
   g.restore();
 }
 
