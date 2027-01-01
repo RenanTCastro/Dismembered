@@ -16,7 +16,7 @@ const CHARS=[
   {name:'JOÃO',set:'joao',nome:'João',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'GEOVANE',set:'geovane',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'ESTAGIÁRIO',set:'estagiario',nome:'Estagiário',neck:[-4,-.05],shoulder:[6.45,5.15]},
-  {name:'ZULEIDE',set:'zuleide',nome:'Zuleide',neck:[-4,.84],shoulder:[6,7]},
+  {name:'ZULEIDE',set:'zuleide',nome:'Zuleide',neck:[-3.29,1.55],shoulder:[6,7]},
   {name:'TONHÃO',set:'tonhao',nome:'Tonhão',neck:[-4,-1.43],shoulder:[7,6]},
   {name:'PIPOCA',set:'pipoca',nome:'Pipoca',neck:[-3.33,-.94],shoulder:[6.45,5.15]}];
 const TAGS=['#ffd479','#8fc3ff'],duPick=[0,1]; /* [você, inimigo] */
