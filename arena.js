@@ -85,7 +85,7 @@ function arStageDraw(){
   if(duFechada())dsStage();
   else{arImg('pedra',m.x0+44,m.y-PLATART.pedra.h+4);
     for(const p of PLATS){const a=PLATART[p.k];arImg(p.k,p.cx-a.w/2,p.y-p.sobra)}}
-  g.imageSmoothingEnabled=true;for(const m of V.pocas||[])fxImg('mancha',m.n,m.x,m.y,0,m.e);
+  g.imageSmoothingEnabled=true;for(const m of V.pocas||[])sjCarimbo(g,'poca'+m.n%4,m.x,m.y+1.5,34*m.e,.9);
   g.drawImage(SJ.chao.canvas,SJ.x,SJ.y,SJ.w,SJ.h);
 }
 /* onde cai muito sangue forma uma poça, que cresce até um limite */
