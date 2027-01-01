@@ -198,7 +198,7 @@ function duKill(a,q,vx,vy,kind){
   if(kind=='grenade')for(const n of ['head','uarmF','uarmB','thighF','thighB'])if(Math.random()<.55)cut(n);
   if(kind!='grenade'&&kind!='fist'&&kind!='thrown')cut(q.name=='torso'||q.name=='pelvis'?pick(['head','uarmF','uarmB']):q.name);
   const w=V.f[1-a.i];
-  if(!V.over){V.over=170;if(!w.down){V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria')}}}
+  if(!V.over){V.over=170;if(!w.down){V.score[w.i]++;if(V.score[w.i]>=WIN){V.champion=w.i;duSom('vitoria');duSom('voz_vitoria')}}}
   snd(70,.4,.7,'sawtooth');noise(.3,.7);
 }
 
@@ -390,7 +390,7 @@ function duUpdate(){
   for(let i=V.sparks.length-1;i>=0;i--)if(--V.sparks[i].t<=0)V.sparks.splice(i,1);
   if(V.stop>0){V.stop--;return} /* congela um instante no impacto */
   for(let i=V.dust.length-1;i>=0;i--){const d=V.dust[i];d.x+=d.vx;d.y+=d.vy;d.vx*=.92;d.vy*=.92;if(--d.t<=0)V.dust.splice(i,1)}
-  if(V.intro>0)V.intro--;
+  if(V.intro>0&&--V.intro==22)duSom('voz_lutem');
   V.f.forEach(duStepFighter);
   /* itens caindo do céu */
   if(!V.intro&&!V.over&&--V.drop<=0){V.drop=Math.round(rnd(140,260));
@@ -486,14 +486,15 @@ function duDraw(){
     for(let i=0;i<6;i++){const an=p.a+i*1.047;g.moveTo(p.x+Math.cos(an)*r*.45,p.y+Math.sin(an)*r*.45);g.lineTo(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r)}g.stroke()}
   drawTips();
   for(const G of V.gibs)G.parts.forEach(drawPart);
-  for(const m of V.msgs)text(m.s,m.x,m.y,9,m.c);
+  {const usados=[],[ex,dx]=duFechada()?[DS_X0,DS_X1]:[arCam.x-W/2/arCam.z,arCam.x+W/2/arCam.z];
+    for(const m of V.msgs)if(!avisoDesenha(m.s,m.x,m.y-3,Math.min(1,m.t/14),ex,dx,usados))text(m.s,m.x,m.y,9,m.c)}
   for(const it of V.items){
     if(!it.landed)dsPeca(ABATEART.paraquedas,it.x,it.y-1-ABATEART.paraquedas.h);
     else if(frame%40<26)R('rgba(255,212,121,.45)',it.x-11,it.y+4,22,2);
     duWeaponShape(it.k,it.x,it.y,1,true);text(ARMS[it.k].name,it.x,it.y-(it.landed?11:35),7,'#ffe9b0');
   }
   for(const n of V.knives){g.save();g.translate(n.x,n.y);g.rotate(n.rot);duWeaponShape(n.k,0,0,1,true);g.restore();
-    if(n.stuck&&frame%40<28){const L=look(n.who);text('PEGAR',n.x,n.y-18,7,L.tag)}}
+    if(n.stuck&&frame%40<28){if(!avisoDesenha('PEGAR',n.x,n.y-20)){const L=look(n.who);text('PEGAR',n.x,n.y-18,7,L.tag)}}}
   for(const s of V.shots)fxImg(s.k=='shotgun'?'chumbo':'bala',0,s.x,s.y,Math.atan2(s.vy,s.vx),s.k=='shotgun'?.7:1);
   for(const n of V.nades){g.save();g.translate(n.x,n.y);g.rotate(n.t*.35*(n.vx<0?1:-1));duWeaponShape('grenade',0,0,1,true);g.restore();R(frame%10<5?'#ff4030':'#501410',n.x-1,n.y-1,2,2)}
   for(const d of drops)if(d.s>1)fxGota(d);else R(d.c,d.x,d.y,d.s,d.s);

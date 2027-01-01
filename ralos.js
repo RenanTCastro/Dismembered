@@ -24,7 +24,7 @@ function rlStep(){
     else if(!a.air&&!a.cesta&&!a.hitstun)a.jogado=0; /* caiu em pé em outro lugar */
   }
   for(let i=V.gibs.length-1;i>=0;i--){const G=V.gibs[i],m=G.pts[1],r=G.pts.map(p=>rlNoRalo(p.x,p.y)).find(r=>r!==undefined);
-    if(r!==undefined){V.gibs.splice(i,1);dsSangraPoco(r,70);duSom('osso');V.msgs.push({t:70,x:r,y:150,c:TAGS[G.who],s:(G.m[0]=='a'?'BRAÇO':'PERNA')+' TRITURADO!'});continue}
+    if(r!==undefined){V.gibs.splice(i,1);dsSangraPoco(r,70);duSom('osso');V.msgs.push({t:70,x:r,y:150,c:TAGS[G.who],s:G.m[0]=='a'?'BRAÇO TRITURADO!':'PERNA TRITURADA!'});continue}
     const v=G.voa==null&&V.t-G.nasceu>RL_ESPERA?rlArrasta(m.x,m.y):0;
     if(v)for(const p of G.pts){p.x+=v;p.ox+=v}}
   for(let i=V.items.length-1;i>=0;i--){const it=V.items[i];if(!it.landed)continue;
