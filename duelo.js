@@ -21,7 +21,7 @@ const CHARS=[
   {name:'PIPOCA',set:'pipoca',nome:'Pipoca',neck:[-3.33,-.94],shoulder:[6.45,5.15]},
   {name:'REI DE PAPELÃO',set:'rei',nome:'Rei Papelão',neck:[-2.4,-1],shoulder:[7,6]},
   {name:'HOMEM DE PORCELANA',set:'porcelana',nome:'Porcelana',neck:[-2.4,-1],shoulder:[7,6]},
-  {name:'MERGULHADOR',set:'mergulhador',nome:'Mergulhador',neck:[-2.4,-1],shoulder:[7,6]}];
+  {name:'MERGULHADOR',set:'mergulhador',nome:'Mergulhador',neck:[-4,.43],shoulder:[7,6]}];
 const TAGS=['#ffd479','#8fc3ff'],duPick=[0,1]; /* [você, inimigo] */
 const look=i=>({...CHARS[duPick[i]],tag:TAGS[i]});
 const KEYS=[{KeyA:'left',KeyD:'right',Space:'jump',KeyS:'duck',KeyF:'hit',KeyG:'block',KeyE:'toss',ShiftLeft:'dash'},
