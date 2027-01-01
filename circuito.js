@@ -86,13 +86,8 @@ function ciThink(a){
 }
 /* ----- desenho ----- */
 function ciStage(){
-  const Y=DS_POCO.y,a=ABATEART.ponte;
   dsPiso(-85,565,0);
-  for(const p of PLATS)if(p.fina){
-    const l=p.x1-p.x0,w=l+6,h=a.h*w/a.w*.7,x=p.x0-3,y=p.y-h*.23,im=a.img;
-    g.strokeStyle='rgba(23,25,28,.8)';g.lineWidth=1.2;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,-100);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
-    if(im.complete)g.drawImage(im,0,0,im.width,im.height*.46,x,y,w,h*.46);
-  }
+  for(const p of PLATS)if(p.fina)mdPlataforma(p,-100,false);
   /* o trilho da serra */
   const l=CI_TRILHO[duMap],risca=()=>{g.beginPath();l.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.stroke()};
   g.lineJoin='round';g.strokeStyle='rgba(16,17,20,.75)';g.lineWidth=5;risca();

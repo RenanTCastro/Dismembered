@@ -62,11 +62,7 @@ function rlStage(){
     g.fillStyle='#8a9098';for(let i=x+3;i<x+l-2;i+=9)g.fillRect(i,Y,2.5,7); /* a grade */
     g.fillStyle='#c9a227';g.fillRect(x-4,Y,4,9);g.fillRect(x+l,Y,4,9)}
   /* a ponte fixa */
-  for(const p of PLATS)if(p.fina){
-    const l=p.x1-p.x0,w=l+6,h=a.h*w/a.w*.5,x=p.x0-3,y=p.y-h*.23,im=a.img;
-    g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.1,.5,.9]){g.beginPath();g.moveTo(x+w*f,DS_VIGA+8);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
-    if(im.complete)g.drawImage(im,0,0,im.width,im.height*.46,x,y,w,h*.46);
-  }
   dsViga(DS_X0,DS_X1,DS_VIGA);
+  for(const p of PLATS)if(p.fina)mdPlataforma(p,DS_VIGA+7,true,true);
   dsParedes();
 }

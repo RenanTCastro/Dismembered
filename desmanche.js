@@ -531,12 +531,8 @@ function dsStage(){
   if(dsRalo()){rlStage();return}
   if(dsElev()){dsElevStage();return}
   dsPiso(-85,565,0);
-  for(const p of PLATS)if(p.fina){
-    const l=p.x1-p.x0,a=ABATEART.ponte,w=l+6,h=a.h*w/a.w*.7,x=p.x0-3,y=p.y-h*.23,im=a.img;
-    g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,DS_VIGA+8);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
-    if(im.complete)g.drawImage(im,0,0,im.width,im.height*.46,x,y,w,h*.46); /* sem a treliça, para não poluir */
-  }
   dsViga(DS_X0,DS_X1,DS_VIGA);
+  for(const p of PLATS)if(p.fina)mdPlataforma(p,DS_VIGA+7,true);
   pnDesenha();
   dsParedes();
 }
