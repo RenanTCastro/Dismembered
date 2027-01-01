@@ -88,7 +88,8 @@ function reduz(img,b,w,h){ /* redução em etapas, para não serrilhar */
 function monta(img,B,aj){
   const out={};
   const parte=(nome,w,h,pad,camadas,esc)=>{
-    const ls=camadas.map(([i,hh,dx,top])=>{const b=B[i],a=hh*esc;return{i,dx:dx*esc,top:top*esc,sw:(b.x1-b.x0)*a/(b.y1-b.y0),sh:a}});
+    const larg=nome=='torso'?aj.troncoLargura:1;
+    const ls=camadas.map(([i,hh,dx,top])=>{const b=B[i],a=hh*esc;return{i,dx:dx*esc,top:top*esc,sw:(b.x1-b.x0)*a/(b.y1-b.y0)*larg,sh:a}});
     w=Math.max(w,2*Math.ceil(Math.max(...ls.map(l=>Math.abs(l.dx)+l.sw/2))));h=Math.max(h,Math.ceil(Math.max(...ls.map(l=>l.top+l.sh)))+1);
     const c=mk(w*K,h*K),x=c.getContext('2d');
     for(const l of ls){const s=reduz(img,B[l.i],Math.max(1,Math.round(l.sw*K)),Math.max(1,Math.round(l.sh*K)));x.drawImage(s,Math.round((w/2+l.dx-l.sw/2)*K),Math.round(l.top*K))}
@@ -241,9 +242,9 @@ TRONCO: perfil puro (não 3/4), em pé e reto. Gola redonda, baixa e pequena, no
 Mesma escala entre todas as peças. Sem texto, sem sombra no chão, sem armas.
 Use a imagem anexa (folha do Renan) como molde de tamanhos e posições: só troque a aparência.`;
 /* ---------- tela ---------- */
-const PADRAO={cabeca:17,tronco:1,bracos:1,pernas:1,maos:1,pes:1,pescocoBaixo:.6,pescocoTras:.9,ombroBaixo:8,ombroTras:4.2};
+const PADRAO={cabeca:17,tronco:1,troncoLargura:1,bracos:1,pernas:1,maos:1,pes:1,pescocoBaixo:.6,pescocoTras:.9,ombroBaixo:8,ombroTras:4.2};
 const CTL=[['cabeca','Altura da cabeça',12,24,.5],['pescocoBaixo','Pescoço: descer',-4,6,.1],['pescocoTras','Pescoço: para trás',-5,6,.1],['ombroBaixo','Ombro: descer',2,16,.2],['ombroTras','Ombro: para trás',-3,10,.2],
-  ['tronco','Tamanho do tronco',.7,1.4,.02],['bracos','Tamanho dos braços',.7,1.4,.02],['pernas','Tamanho das pernas',.7,1.3,.02],['maos','Tamanho das mãos',.6,1.6,.05],['pes','Tamanho dos pés',.6,1.6,.05]];
+  ['tronco','Tamanho do tronco',.7,1.4,.02],['troncoLargura','Largura do tronco',.7,1.8,.05],['bracos','Tamanho dos braços',.7,1.4,.02],['pernas','Tamanho das pernas',.7,1.3,.02],['maos','Tamanho das mãos',.6,1.6,.05],['pes','Tamanho dos pés',.6,1.6,.05]];
 const estado={nome:'',img:null,B:null,pecas:null},refe={pecas:null};
 const A=lutador(),R=lutador();
 AJUSTE={...PADRAO};
