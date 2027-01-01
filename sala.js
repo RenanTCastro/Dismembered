@@ -82,11 +82,9 @@ function salaMonta(tipo){
     dourado('Criar sala',[150,285,520,116],48,()=>salaAbre('criar'));
     dourado('Jogar contra o PC',[150,420,520,116],44,()=>salaAbre('pc'));
     escuro('2 jogadores no mesmo teclado',[170,562,480,78],28,()=>salaAbre('dois'));
-    escuro('Controles',[170,655,232,78],28,()=>salaAbre('controles'));
-    escuro('Opções',[418,655,232,78],28,()=>salaAbre('opcoes'));
-    escuro('Como jogar',[170,748,232,78],28,()=>tutComeca());
-    escuro('Créditos',[418,748,232,78],28,()=>salaAbre('creditos'));
-    ctlVolume(poe('div',[170,846,480,56],'display:flex;gap:18px;padding:0 24px;font-size:28px;background:#1d2d2ccc;border:2px solid #8d8064;border-radius:12px'));
+    escuro('Opções',[170,655,232,78],28,()=>salaAbre('opcoes'));
+    escuro('Como jogar',[418,655,232,78],28,()=>tutComeca());
+    escuro('Créditos',[170,748,480,78],28,()=>salaAbre('creditos'));
     painel([760,250,780,560]);titulo('Salas abertas',[790,262,400,60],35);
     salaLista=poe('div',[790,345,720,440]);salaSig='';salaAtualiza();
     return el;
@@ -226,7 +224,7 @@ function salaAbre(tipo='inicio'){
 /* pausa: parada de verdade só fora do online */
 const salaPausado=()=>salaPausa&&!!salaEl&&!duNet;
 function salaPausar(){if(mode!='duelo'||salaEl)return;salaPausa=true;for(const p of duPad)for(const k in p)p[k]=false;duAim.guard=false;salaAbre('pausa')}
-const salaVoltar=()=>{if(salaTipo=='fim')return;if(salaTipo=='pausa')salaFecha();else if(salaPausa)salaAbre(salaTipo=='controles'?'opcoes':'pausa');else salaAbre('inicio')};
+const salaVoltar=()=>{if(salaTipo=='fim')return;if(salaTipo=='pausa')salaFecha();else if(salaTipo=='controles')salaAbre('opcoes');else salaAbre(salaPausa?'pausa':'inicio')};
 function salaTira(){salaEspera=null;salaLista=null;if(salaEl&&salaEl.remove)salaEl.remove();salaEl=null}
 function salaFecha(){salaTira();salaPausa=false;salaTipo='';for(const p of duPad)for(const k in p)p[k]=false}
 addEventListener('resize',()=>salaEl&&salaEl.ajusta());
