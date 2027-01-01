@@ -16,7 +16,7 @@ const CHARS=[
   {name:'JOÃO',set:'joao',nome:'João',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'GEOVANE',set:'geovane',neck:[.6,.9],shoulder:[8,4.2]},
   {name:'ESTAGIÁRIO',set:'estagiario',nome:'Estagiário',neck:[-4,-.05],shoulder:[6.45,5.15]},
-  {name:'ZULEIDE',set:'zuleide',nome:'Zuleide',neck:[-1.54,-1.48],shoulder:[6,7]}];
+  {name:'ZULEIDE',set:'zuleide',nome:'Zuleide',neck:[-1,-1.4],shoulder:[8,4.6]}];
 const TAGS=['#ffd479','#8fc3ff'],duPick=[0,1]; /* [você, inimigo] */
 const look=i=>({...CHARS[duPick[i]],tag:TAGS[i]});
 const KEYS=[{KeyA:'left',KeyD:'right',Space:'jump',KeyS:'duck',KeyF:'hit',KeyG:'block',KeyE:'toss',ShiftLeft:'dash'},
