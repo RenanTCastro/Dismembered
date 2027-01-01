@@ -446,7 +446,7 @@ function dsHaste(x,y0,y1){
   g.imageSmoothingEnabled=false;
 }
 function dsMaquina(){
-  const p=dsPr(),f=dsPrFundo(p),x=p.x,topo=f-PR_ALT,t=frame*(f>165?.3:.1),poco=ABATEART.poco;
+  const p=dsPr(),f=dsPrFundo(p),x=p.x,topo=f-PR_ALT,t=frame*(f>165?.3:.1)+TRI.giro,poco=ABATEART.poco;
   g.fillStyle='#17181b';g.fillRect(x-PR_MEIA+4,topo,PR_MEIA*2-8,PR_ALT-8);
   dsRolo(x-13,f-12,t,.55);dsRolo(x+13,f-12,-t,.55);
   if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),x-PR_MEIA,f-11,PR_MEIA*2,11)}
@@ -465,7 +465,7 @@ function dsTerreno(){
   for(const [cor,larg,desce] of [['#1c1e22',7,3],['#aeb6bc',2,0],['#c9a227',1.5,6]]){g.strokeStyle=cor;g.lineWidth=larg;g.save();g.translate(0,desce);g.beginPath();perfil();g.stroke();g.restore()}
 }
 function dsElevStage(){
-  const Y=DS_POCO.y,E=V&&V.el||dsElNovo(),aberto=E.y<EL_ABRE,t=frame*(aberto?.2:.04),l=EL_X1-EL_X0,pisca=frame%16<8;
+  const Y=DS_POCO.y,E=V&&V.el||dsElNovo(),aberto=E.y<EL_ABRE,t=frame*(aberto?.2:.04)+TRI.giro,l=EL_X1-EL_X0,pisca=frame%16<8;
   /* fosso e engrenagens */
   g.fillStyle='#0f0b0b';g.fillRect(EL_X0,Y,l,100);
   if(aberto){const f=g.createLinearGradient(0,Y,0,Y+65);f.addColorStop(0,'rgba(224,57,43,0)');f.addColorStop(1,'rgba(224,57,43,.45)');g.fillStyle=f;g.fillRect(EL_X0,Y,l,65)}
@@ -514,7 +514,7 @@ function dsFrente(){
 }
 /* o triturador embutido no piso: só os dentes passam da linha dos pés */
 function pnDesenha(){
-  const Y=DS_POCO.y,x0=240-PN_MEIA,l=PN_MEIA*2,t=frame*.14,poco=ABATEART.poco;
+  const Y=DS_POCO.y,x0=240-PN_MEIA,l=PN_MEIA*2,t=frame*.14+TRI.giro,poco=ABATEART.poco;
   g.fillStyle='#0f0b0b';g.fillRect(x0,Y,l,22);
   g.save();g.beginPath();g.rect(x0,Y-14,l,34);g.clip();
   dsRolo(240-16,Y+6,t,.62);dsRolo(240+16,Y+6,-t,.62);g.restore();

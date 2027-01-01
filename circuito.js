@@ -99,5 +99,5 @@ function ciSerra(){
   if(!V||!V.cir)return;
   const [x,y]=ciPonto(V.cir.d),b=g.createRadialGradient(x,y,6,x,y,CI_R+12);
   b.addColorStop(0,'rgba(224,57,43,.45)');b.addColorStop(1,'rgba(224,57,43,0)');g.fillStyle=b;g.fillRect(x-30,y-30,60,60);
-  dsRolo(x,y,frame*.3,CI_R*2/ABATEART.engrenagem.w);
+  dsRolo(x,y,frame*.3+TRI.giro,CI_R*2/ABATEART.engrenagem.w);
 }

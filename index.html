@@ -19,7 +19,7 @@ button.on{background:#8d1f1f;border-color:#d55;color:#fff}
 #duelo{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;width:100%;text-align:center}#dmsg{color:#f0e6c8}#dmsg,#hint.duelo{display:none}#duelo.ajuda #dmsg{display:block;width:100%}#duelo.ajuda~#hint.duelo{display:block;text-align:center}
 @media (pointer:fine){#duelo .pads{display:none}}#duelo .pads{width:100%}
 .roster{display:flex;align-items:center;gap:4px}.roster b{min-width:74px;text-align:right;color:#ffd479}#dsel1 b{color:#8fc3ff}
-.roster button{display:flex;align-items:center;gap:4px;padding:2px 6px}.roster canvas{height:22px;image-rendering:pixelated}
+.roster button{display:flex;align-items:center;gap:4px;padding:2px 6px}.roster canvas{height:22px;image-rendering:pixelated}.roster button span{display:none} /* só o rosto: o nome passa o mouse */
 #dsel0 button.on{outline:2px solid #ffd479}#dsel1 button.on{outline:2px solid #8fc3ff}
 .pads{display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px}.pad{display:flex;gap:4px}.pad[hidden]{display:none}
 .pad button{min-width:46px;min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -1586,6 +1586,7 @@ startShop();
 <script src="abate_arte.js"></script>
 <script src="desmanche.js"></script>
 <script src="circuito.js"></script>
+<script src="clima.js"></script>
 <script src="hud.js"></script>
 <script src="fim.js"></script>
 <script src="sala.js"></script>

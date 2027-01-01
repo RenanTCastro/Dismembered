@@ -64,7 +64,7 @@ function duRoster(){
     const t=document.createElement('b');t.textContent=i==0?(duCpu||duNet?'Você':'Jogador 1'):(duCpu?'Inimigo':'Jogador 2');row.append(t);
     CHARS.forEach((C,n)=>{const b=document.createElement('button'),face=art('head',{set:C.set,skin:C.skin,shirt:C.shirt}),nm=document.createElement('span');
       const v=document.createElement('canvas');v.width=face.cv.width;v.height=face.cv.height;v.getContext('2d').drawImage(face.cv,0,0);
-      nm.textContent=salaNome(C);b.append(v,nm);b.classList.toggle('on',meu==n);b.setAttribute('aria-pressed',meu==n);
+      nm.textContent=salaNome(C);b.title=nm.textContent;b.append(v,nm);b.classList.toggle('on',meu==n);b.setAttribute('aria-pressed',meu==n);
       b.onclick=()=>{b.blur();if(duNet)netPickChar(n);else{duPick[i]=n;duNewMatch()}};row.append(b)})}
 }
 function duUi(){
@@ -414,6 +414,7 @@ function duUpdate(){
   duStepGibs();
   if(dsOn())dsStep();
   tutPasso();
+  climaPasso();
   for(let i=V.shots.length-1;i>=0;i--){const s=V.shots[i],o=V.f[1-s.who];let gone=false;
     for(let n=0;n<3&&!gone;n++){s.x+=s.vx/3;s.y+=s.vy/3;if(duHits(o,s.x,s.y)){duStrike(o,s.x,s.y,s.dmg,Math.sign(s.vx)*2.4,0,s.k);gone=true}}
     const chao=!gone&&(duStage?PLATS.some(p=>!p.fina&&s.x>=p.x0&&s.x<=p.x1&&s.y>=arY(p,s.x)&&s.y<arY(p,s.x)+16):s.y>groundY(s.x));
@@ -512,8 +513,11 @@ function duDraw(){
   if(!duStage)forestFront();
   if(duAim.on&&!V.f[0].down){const x=duAim.x|0,y=duAim.y|0;for(const [c,d] of [['#14161b',1],['#ffd479',0]]){R(c,x-7+d,y+d,4,1);R(c,x+4+d,y+d,4,1);R(c,x+d,y-7+d,1,4);R(c,x+d,y+4+d,1,4)}}
   if(duStage){g.restore();arFront();arOffscreen()}
+  triLuz();
+  climaLuzes();
   duHud();
   if(dsOn())dsHud();
+  climaFaixa();
   if(tutAtivo())tutDesenha();
   if(V.intro>0){if(V.intro>22||!avisoDesenha('LUTEM!',240,102))text(V.intro>22?'PREPARAR...':'LUTEM!',240,110,22,'#ffd479');if(dsOn())text('JOGUE O OUTRO NO TRITURADOR',240,V.intro>22?126:136,9,'#e8ddc4')}
   if(!duStage&&V.over>0&&V.over<150){const w=V.f.find(a=>!a.down);text(w?w.c&&look(w.i).name+' LEVOU O ROUND':'EMPATE',240,110,18,w?TAGS[w.i]:'#fff')}
