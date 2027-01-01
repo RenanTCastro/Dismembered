@@ -6,7 +6,7 @@ const dsCirc=()=>duMap=='anel'||duMap=='cruz';
 const CI_R=17,CI_VEL=2.3;
 const CI_PLATS={
   anel:[dsPlat(-70,550,205,false),dsPlat(23,133,125,true),dsPlat(347,457,125,true)],
-  cruz:[dsPlat(-70,550,205,false),dsPlat(79,170,121,true),dsPlat(310,401,121,true),dsPlat(60,125,155,true),dsPlat(355,420,155,true)]};
+  cruz:[dsPlat(-70,550,205,false),dsPlat(79,170,105,true),dsPlat(310,401,105,true),dsPlat(60,125,155,true),dsPlat(355,420,155,true)]};
 /* trilho como lista de pontos com a distância acumulada */
 function ciTrilho(pts){
   const l=[[...pts[0],0]];

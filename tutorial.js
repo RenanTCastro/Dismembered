@@ -49,9 +49,9 @@ function tutDesenha(){
   const[t,d]=[
     ['ARRANQUE UM MEMBRO DELE','Chegue perto e ataque: '+F+', clique ou X no controle.'],
     ['PEGUE O PEDAÇO','Passe por cima dele: vai direto para a sua mão.'],
-    ['JOGUE NO TRITURADOR','Perto do poço, mire e aperte '+E+' (B no controle).'],
+    ['JOGUE NO TRITURADOR','Perto do triturador, mire nele e aperte '+E+' (B no controle).'],
     ['AGARRE O ADVERSÁRIO','Ele ficou sem as pernas. Encoste nele e aperte '+E+' (B).'],
-    ['JOGUE ELE NO TRITURADOR','Leve até o poço, mire para dentro e aperte '+E+' (B).'],
+    ['JOGUE ELE NO TRITURADOR','Leve até o triturador, mire nele e aperte '+E+' (B).'],
     ['RECUPERE O SEU BRAÇO','Arrancaram o seu! É só passar por cima que ele volta.'],
     ['PRONTO!','É isso. Agora é com você.']][tut.n-1];
   g.textAlign='center';g.fillStyle='rgba(12,13,16,.86)';g.fillRect(92,50,296,33);g.strokeStyle='#e8b04a';g.lineWidth=1;g.strokeRect(92.5,50.5,295,32);

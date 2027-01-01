@@ -7,6 +7,10 @@
 const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz';
 const dsPonte=()=>duMap=='ponte';
 const dsElev=()=>duMap=='elevador';
+/* Prensa Central (a chave do mapa continua 'abate'): o triturador é um bloco fixo no chão, no meio */
+const dsPrensa=()=>duMap=='abate';
+const PN_MEIA=33,PN_ALT=34;
+const pnPega=(x,y,folga=0)=>Math.abs(x-240)<PN_MEIA+folga&&y>DS_POCO.y-PN_ALT;
 const dsPerdidos=a=>Object.keys(MEMBRO).filter(m=>a.lost[m]).length;
 const DS_POCO={x0:195,x1:285,y:205},DS_MEU=60,DS_DELE=25, /* idade mínima do membro para voltar sozinho / ser pego sozinho: senão volta antes de cair */
   DS_PARADO=240; /* quadros até a esteira começar a levar um membro novo */
@@ -14,7 +18,7 @@ const dsPlat=(x0,x1,y,fina,esteira=0)=>({k:'ds',cx:(x0+x1)/2,x0,x1,y,fina,sobra:
 /* medidas dos desenhos das arenas, esticadas para ocupar os 640 de largura que a câmera a 75% mostra */
 let DS_X0=-70,DS_X1=550; /* paredes */
 const DS_ALAV=[];
-const DS_PLATS=[dsPlat(-70,195,205,false,1),dsPlat(285,550,205,false,-1),dsPlat(192,288,109,true),dsPlat(17,148,155,true),dsPlat(332,463,155,true)];
+const DS_PLATS=[dsPlat(-70,550,205,false),dsPlat(37,165,150,true),dsPlat(315,443,150,true)];
 /* ponte rolante, simétrica: recuo alto nas pontas, rampas e o piso central onde a máquina desce.
    É um chão só, de altura variável (terreno), para ninguém atravessar a emenda num dash */
 const DS_PERFIL=[[-70,162],[31,162],[133,205],[347,205],[449,162],[550,162]];
@@ -59,9 +63,9 @@ ARMS.membro={name:'Membro',cd:20};
 function dsPlats(){
   const ponte=dsPonte();
   PLATS.splice(0,PLATS.length,...(dsCirc()?CI_PLATS[duMap]:ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
-  DS_POCO.x0=ponte||dsCirc()?-999:195;DS_POCO.x1=ponte||dsCirc()?-999:285; /* na ponte e nos circuitos não há poço */
+  DS_POCO.x0=DS_POCO.x1=-999; /* nenhum mapa tem poço aberto (o do elevador abre em dsElPoe) */
   if(dsElev())dsElPoe(205);
-  DS_ALAV.splice(0,DS_ALAV.length,...(ponte||dsElev()||dsCirc()?[]:[160,320]));
+  DS_ALAV.length=0;
 }
 const dsItemX=()=>dsPonte()||dsCirc()?rnd(-50,530):dsElev()?(Math.random()<.5?rnd(-50,140):rnd(340,530)):Math.random()<.5?rnd(-50,180):rnd(300,530);
 
@@ -81,7 +85,7 @@ function dsPrStep(){
   if(p.f=='baixo'){shake=Math.max(shake,9);duSom('granada')}
 }
 /* boca que dá para mirar agora: o poço, ou a máquina enquanto está embaixo */
-const dsBoca=()=>dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):!dsPonte()?{x:240,y:DS_POCO.y+45,min:175}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
+const dsBoca=()=>dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):dsPrensa()?{x:240,y:DS_POCO.y-14,min:130}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -184,7 +188,7 @@ function dsAuto(a){
   const G=V.gibs.find(G=>G.who!=a.i&&solto(G,DS_DELE));
   if(G){V.gibs.splice(V.gibs.indexOf(G),1);a.carga=G;a.weapon='membro';a.cd=8;duSom('pegar')}
 }
-function dsSangraPoco(x,n){bleed(x,DS_POCO.y+(dsPonte()?-12:28),n,rnd(-1,1),-6,3.2);shake=Math.max(shake,6)}
+function dsSangraPoco(x,n){bleed(x,DS_POCO.y+(dsPonte()||dsPrensa()?-12:28),n,rnd(-1,1),-6,3.2);shake=Math.max(shake,6)}
 /* caiu no triturador: inteiro ou quase, ele arranca um membro e cospe de volta; já desmontado, leva o tronco */
 function dsTritura(a){
   a.moido=(a.moido||0)+1;
@@ -198,6 +202,7 @@ function dsTritura(a){
     let lado;
     if(dsCirc()){const x=ciPonto(V.cir.d)[0];lado=a.x<x?-1:1;a.x=clamp(x+lado*36,DS_X0+10,DS_X1-10);a.y=Math.min(a.y,DS_POCO.y-4)} /* joga para longe da serra */
     else if(dsPonte()){lado=a.x<V.pr.x?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o lado livre */
+    else if(dsPrensa()){lado=a.x<240?-1:1;a.x=240+lado*(PN_MEIA+14);a.y=Math.min(a.y,DS_POCO.y-PN_ALT-4)}
     else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4;
       if(dsElev())a.x=lado<0?EL_X0-6:EL_X1+6} /* o fosso é largo: cospe já na beirada */
     a.vy=-9;a.vx=0;a.kx=lado*4.5;a.air=true;a.jumps=1;a.invul=50;a.hitstun=14;a.pct=30*dsPerdidos(a);
@@ -205,11 +210,22 @@ function dsTritura(a){
     return}
   duSom('granada');dsSangraPoco(a.x,160);dsMorre(a,'TRITURADO!');
 }
+/* o que encosta no bloco da prensa é moído */
+function pnStep(){
+  if(V.intro)return;
+  for(const a of V.f)if(!a.out&&!a.down&&!a.preso&&!(a.invul>0)&&pnPega(a.x,a.y,6)){dsTritura(a);a.cesta=null}
+  for(let i=V.gibs.length-1;i>=0;i--){const G=V.gibs[i];
+    if(G.pts.some(p=>pnPega(p.x,p.y,2))){V.gibs.splice(i,1);dsSangraPoco(240,70);duSom('osso');V.msgs.push({t:70,x:240,y:130,c:TAGS[G.who],s:(G.m[0]=='a'?'BRAÇO':'PERNA')+' TRITURADO!'})}}
+  for(let i=V.items.length-1;i>=0;i--)if(V.items[i].landed&&pnPega(V.items[i].x,V.items[i].y))V.items.splice(i,1);
+  for(let i=V.knives.length-1;i>=0;i--){const n=V.knives[i];if(!pnPega(n.x,n.y))continue;
+    const a=V.f[n.who];if(n.k=='blade'){a.hasBlade=true;if(a.weapon=='fist'&&bracos(a))a.weapon='blade'}V.knives.splice(i,1)}
+}
 function dsStep(){
-  const passo=V.intro||dsCirc()||dsPonte()||dsElev()||tutAtivo()?0:.3*V.esteira; /* parada até o "LUTEM!"; só o abate tem esteira */
+  const passo=0; /* nenhum mapa tem esteira agora */
   if(dsPonte())dsPrStep();
   if(dsElev())dsElStep();
   if(dsCirc())ciStep();
+  if(dsPrensa())pnStep();
   for(const a of V.f){
     if(a.out||a.down)continue;
     if(a.carga&&!bracos(a))dsSoltaCarga(a);
@@ -264,6 +280,7 @@ function dsThink(a){
   if(a.down||V.over||V.intro)return vazio;
   if(a.preso){vazio.hit=frame%16<2;return vazio}
   if(dsCirc())return ciThink(a);
+  if(dsPrensa())return pnThink(a);
   if(dsPonte()||dsElev()&&DS_POCO.x0<0)return dsThinkPonte(a); /* sem poço aberto, luta normal */
   let k=vazio,alvo=null;
   const longe=Math.abs(o.x-a.x)>70||o.out;
@@ -295,6 +312,23 @@ function dsThink(a){
   return k;
 }
 
+/* computador na prensa: joga o que segura no bloco e pula por cima dele em vez de andar para dentro */
+function pnThink(a){
+  const o=V.f[1-a.i],d=a.x-240,lado=d<0?-1:1;
+  let k;
+  if(dsCarregando(a)){
+    k={left:false,right:false,jump:false,duck:false,hit:false,block:false};
+    if(!a.air&&Math.abs(d)>PN_MEIA+12&&Math.abs(d)<125){a.c.face=-lado;a.target={x:240,y:DS_POCO.y-14};a.aim=Math.atan2(20,-d);k.toss=!a.prevToss}
+    else if(a.segura>300)dsLivra(a,k);
+    else{const alvo=240+lado*80;k.left=alvo<a.x-6;k.right=alvo>a.x+6}
+  }else{k={...dsThinkPonte(a)};ciAltura(a,k,null)}
+  const dir=(k.right?1:0)-(k.left?1:0);
+  if(a.air&&Math.abs(d)<PN_MEIA+22&&a.y>DS_POCO.y-90){ /* no ar, em cima do bloco: termina de atravessar */
+    const vai=dir||Math.sign(o.x-a.x)||lado;k.left=vai<0;k.right=vai>0;if(a.vy>0&&a.y>DS_POCO.y-PN_ALT-26)k.jump=!a.prevJump}
+  else if(!a.air&&a.y>DS_POCO.y-8&&dir*d<0&&Math.abs(d)<PN_MEIA+30){
+    if(pernas(a))k.jump=!a.prevJump;else k.left=k.right=false}
+  return k;
+}
 /* computador na ponte: foge da zona avisada, pega membros e joga na máquina quando ela está embaixo */
 function dsThinkPonte(a){
   const o=V.f[1-a.i],p=V.pr,vazio={left:false,right:false,jump:false,duck:false,hit:false,block:false};
@@ -469,32 +503,33 @@ function dsPonteStage(){
 }
 /* na frente dos lutadores (chamado fora da câmera, por isso repete a transformação dela) */
 function dsFrente(){
+  if(dsPrensa()){g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;pnDesenha();g.restore();g.imageSmoothingEnabled=false;return}
   if(dsCirc()){g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;ciSerra();g.restore();g.imageSmoothingEnabled=false;return}
   if(!dsPonte()||dsPrFundo(dsPr())<=PR_ALTO+1)return;
   g.save();g.translate(W/2,H/2);g.scale(arCam.z,arCam.z);g.translate(-arCam.x,-arCam.y);g.imageSmoothingEnabled=true;dsMaquina();g.restore();g.imageSmoothingEnabled=false;
+}
+/* o bloco do triturador, assentado no piso */
+function pnDesenha(){
+  const Y=DS_POCO.y,x0=240-PN_MEIA,l=PN_MEIA*2,topo=Y-PN_ALT,t=frame*.14,poco=ABATEART.poco;
+  g.fillStyle='#17181b';g.fillRect(x0,topo+8,l,PN_ALT-8);
+  dsRolo(240-15,topo+15,t,.62);dsRolo(240+15,topo+15,-t,.62);
+  if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),x0-4,Y-14,l+8,15)}
+  /* mourões com faixa de perigo nas duas pontas */
+  for(const x of [x0-4,x0+l-1]){g.fillStyle='#c9a227';g.fillRect(x,topo+8,5,PN_ALT-8);g.fillStyle='#17181b';
+    for(let y=topo+11;y<Y-3;y+=8)g.fillRect(x,y,5,3.5);g.fillStyle='#aeb6bc';g.fillRect(x,topo+8,5,1.5)}
 }
 function dsStage(){
   if(dsCirc()){ciStage();return}
   if(dsPonte()){dsPonteStage();return}
   if(dsElev()){dsElevStage();return}
-  const esteira=V&&V.esteira||1,t=frame*.12,Y=DS_POCO.y,meio=(DS_POCO.x0+DS_POCO.x1)/2,poco=ABATEART.poco,px=meio-poco.w/2,py=Y-12;
-  g.fillStyle='#0f0b0b';g.fillRect(DS_POCO.x0-2,Y+2,DS_POCO.x1-DS_POCO.x0+4,100);
-  /* a esteira corre por cima do piso, mostrando para que lado leva */
-  for(const p of PLATS)if(!p.fina)dsPiso(p.x0,p.x1,frame*.3*esteira*p.esteira);
-  /* poço: moldura ao fundo, engrenagens e a frente da moldura por cima delas */
-  dsImg('poco',px,py);dsRolo(meio-18,Y+11,t);dsRolo(meio+18,Y+11,-t);
-  if(poco.img.complete){const de=.6,h=poco.img.height;g.drawImage(poco.img,0,h*de,poco.img.width,h*(1-de),px,py+poco.h*de,poco.w,poco.h*(1-de))}
+  dsPiso(-85,565,0);
   for(const p of PLATS)if(p.fina){
     const l=p.x1-p.x0,a=ABATEART.ponte,w=l+6,h=a.h*w/a.w*.7,x=p.x0-3,y=p.y-h*.23,im=a.img;
     g.strokeStyle='#17191c';g.lineWidth=1.5;g.setLineDash([3,1.5]);for(const f of [.125,.88]){g.beginPath();g.moveTo(x+w*f,DS_VIGA+8);g.lineTo(x+w*f,y+h*.14);g.stroke()}g.setLineDash([]);
     if(im.complete)g.drawImage(im,0,0,im.width,im.height*.46,x,y,w,h*.46); /* sem a treliça, para não poluir */
   }
   dsViga(DS_X0,DS_X1,DS_VIGA);
-  const al=ABATEART.alavanca,ap=ABATEART.apoio,pivo=Y-ap.h*.65;
-  for(const x of DS_ALAV){
-    g.save();g.translate(x,pivo);g.rotate(.6*esteira);dsImg('alavanca',-al.w/2,-al.h*.9);g.restore();
-    dsImg('apoio',x-ap.w/2,Y-ap.h);
-  }
+  pnDesenha();
   dsParedes();
 }
 /* HUD: o boneco no lugar do "4/4"; a peça some quando o membro é arrancado */
