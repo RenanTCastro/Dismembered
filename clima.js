@@ -40,8 +40,8 @@ function sjPinga(d,p){
   sjBorrao(SJ.chao,clamp(d.x,p.x0+t,p.x1-t),arY(p,d.x)+rnd(0,3.5),t,rnd(.5,1.2),0,.75);
 }
 
-/* ----- triturador vivo: sente quem chega perto, acelera, acende e toca o alarme ----- */
-const TRI={nivel:0,giro:0,perto:false,descanso:0,bipes:0};
+/* ----- triturador vivo: sente quem chega perto, acelera e acende ----- */
+const TRI={nivel:0,giro:0};
 /* onde está o perigo de quem está por perto, ou null */
 function triPerto(){
   if(!V||V.intro>0||V.champion!==null)return null;
@@ -57,13 +57,6 @@ let triOnde=null;
 function triVigia(){
   const p=triPerto();if(p)triOnde=p;
   TRI.nivel+=((p?1:0)-TRI.nivel)*(p?.16:.05);TRI.giro+=TRI.nivel*.3;
-}
-/* só no dono: dois bipes curtos quando alguém chega, sem repetir toda hora */
-function triAlarme(){
-  const p=!!triPerto();
-  if(p&&!TRI.perto&&TRI.descanso<=0){TRI.bipes=27;TRI.descanso=dsCirc()?300:170}
-  TRI.perto=p;if(TRI.descanso>0)TRI.descanso--;
-  if(TRI.bipes>0&&(TRI.bipes--)%26==1)duSom('alarme_triturador');
 }
 /* luz vermelha e faíscas em cima de tudo, na posição do triturador */
 function triLuz(){
@@ -81,7 +74,6 @@ function triLuz(){
 const heAtiva=()=>V&&V.champion===null&&!tutAtivo()&&Math.max(V.score[0],V.score[1])>=WIN-1;
 /* só no dono da partida: a sirene é repetida para quem está online */
 function climaPasso(){
-  triAlarme();
   if(!heAtiva())return;
   /* a voz espera o "TRITURADO!" acabar (uma fala cortaria a outra) e a sirene vem depois dela */
   const t=V.heT=(V.heT??-1)+1;
