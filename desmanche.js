@@ -185,7 +185,7 @@ function dsAuto(a){
   const meu=a.carga&&a.carga.who==a.i?a.carga:V.gibs.find(G=>G.who==a.i&&solto(G,DS_MEU,30));
   if(meu){
     if(a.carga===meu){a.carga=null;a.weapon=dsArmaDaMao(a)}else V.gibs.splice(V.gibs.indexOf(meu),1);
-    dsCola(a,meu.m);duSom('pegar');duSom('osso');V.msgs.push({t:70,x:a.x,y:a.y-80,c:TAGS[a.i],s:'REMENDADO!'});return}
+    dsCola(a,meu.m);duSom('pegar');duSom('osso');V.msgs.push({t:70,x:a.x,y:a.y-80,c:TAGS[a.i],s:'REMENDADO!'});duSom('voz_remendado');return}
   /* quem está com arma de fogo não troca sozinho */
   if(a.carga||a.leva||a.stun||a.hurt||a.semPegar||!bracos(a)||a.weapon!='blade'&&a.weapon!='fist')return;
   const G=V.gibs.find(G=>G.who!=a.i&&solto(G,DS_DELE));
@@ -210,6 +210,7 @@ function dsTritura(a){
     else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4;
       if(dsElev())a.x=lado<0?EL_X0-6:EL_X1+6} /* o fosso é largo: cospe já na beirada */
     a.vy=-9;a.vx=0;a.kx=lado*4.5;a.air=true;a.jumps=1;a.invul=50;a.hitstun=14;a.pct=30*dsPerdidos(a);
+    duSom(m[0]=='a'?'voz_braco':'voz_perna');
     V.msgs.push({t:80,x:240,y:120,c:TAGS[a.i],s:'O TRITURADOR PEGOU '+(m[0]=='a'?'UM BRAÇO!':'UMA PERNA!')});
     return}
   duSom('granada');duSom('voz_triturado');dsSangraPoco(a.x,160);dsMorre(a,'TRITURADO!');
@@ -219,7 +220,7 @@ function pnStep(){
   if(V.intro)return;
   for(const a of V.f)if(!a.out&&!a.down&&!a.preso&&!(a.invul>0)&&pnPega(a.x,a.y,6)){dsTritura(a);a.cesta=null}
   for(let i=V.gibs.length-1;i>=0;i--){const G=V.gibs[i];
-    if(G.pts.some(p=>pnPega(p.x,p.y,2))){V.gibs.splice(i,1);dsSangraPoco(240,70);duSom('osso');V.msgs.push({t:70,x:240,y:130,c:TAGS[G.who],s:G.m[0]=='a'?'BRAÇO TRITURADO!':'PERNA TRITURADA!'})}}
+    if(G.pts.some(p=>pnPega(p.x,p.y,2))){V.gibs.splice(i,1);dsSangraPoco(240,70);duSom('osso');duSom(G.m[0]=='a'?'voz_braco':'voz_perna');V.msgs.push({t:70,x:240,y:130,c:TAGS[G.who],s:G.m[0]=='a'?'BRAÇO TRITURADO!':'PERNA TRITURADA!'})}}
   for(let i=V.items.length-1;i>=0;i--)if(V.items[i].landed&&pnPega(V.items[i].x,V.items[i].y))V.items.splice(i,1);
   for(let i=V.knives.length-1;i>=0;i--){const n=V.knives[i];if(!pnPega(n.x,n.y))continue;
     const a=V.f[n.who];if(n.k=='blade'){a.hasBlade=true;if(a.weapon=='fist'&&bracos(a))a.weapon='blade'}V.knives.splice(i,1)}
@@ -261,7 +262,7 @@ function dsStep(){
       if(G.pts.some(p=>duHits(o,p.x,p.y,3))){duStrike(o,meio.x,meio.y,12,Math.sign(meio.x-meio.ox)*3,-1,'thrown');for(const p of G.pts)p.ox=p.x+(p.x-p.ox)*.2;G.voa=null}
       else if(!G.cesta&&Math.hypot(meio.x-meio.ox,meio.y-meio.oy)<1.5)G.voa=null}
     if(G.cesta&&dsRampa()&&G.cesta.t>=DS_VOO)G.cesta=null;
-    if(G.pts.every(p=>p.y>DS_POCO.y+22)||dsPonte()&&G.pts.some(p=>dsNaMaquina(p.x,p.y))){V.gibs.splice(i,1);dsSangraPoco(meio.x,70);duSom('osso');V.msgs.push({t:70,x:meio.x,y:130,c:TAGS[G.who],s:G.m[0]=='a'?'BRAÇO TRITURADO!':'PERNA TRITURADA!'})}
+    if(G.pts.every(p=>p.y>DS_POCO.y+22)||dsPonte()&&G.pts.some(p=>dsNaMaquina(p.x,p.y))){V.gibs.splice(i,1);dsSangraPoco(meio.x,70);duSom('osso');duSom(G.m[0]=='a'?'voz_braco':'voz_perna');V.msgs.push({t:70,x:meio.x,y:130,c:TAGS[G.who],s:G.m[0]=='a'?'BRAÇO TRITURADO!':'PERNA TRITURADA!'})}
   }
   for(let i=V.items.length-1;i>=0;i--){const it=V.items[i];if(it.landed){it.x+=chao(it.x,it.y+6);if(it.x>DS_POCO.x0&&it.x<DS_POCO.x1&&it.y>DS_POCO.y-12||dsPonte()&&dsNaMaquina(it.x,it.y))V.items.splice(i,1)}}
   for(let i=V.knives.length-1;i>=0;i--){const n=V.knives[i];

@@ -162,7 +162,7 @@ function duGuarda(a,kind){
   a.tiros=(a.tirosT?a.tiros:0)+QUEBRA[kind];a.tirosT=180; /* 3 s sem levar tiro, zera */
   if(a.tiros<2)return;
   a.tiros=a.tirosT=0;a.block=false;a.swing=a.dash=0;a.stun=a.air?TONTO_AR:TONTO;a.quebra=10;
-  duDust(a.x,a.y,12);duSom('exausto');V.msgs.push({t:60,x:a.x,y:a.y-90,c:TAGS[a.i],s:'DEFESA QUEBRADA!'});
+  duDust(a.x,a.y,12);duSom('exausto');duSom('voz_defesa');V.msgs.push({t:60,x:a.x,y:a.y-90,c:TAGS[a.i],s:'DEFESA QUEBRADA!'});
 }
 function duStrike(a,x,y,dmg,vx,vy,kind){
   const perto=kind=='blade'||kind=='fist';
