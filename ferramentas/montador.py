@@ -38,7 +38,7 @@ for k,nome,hh,furo in ELENCO:
     folhas[k]={'nome':nome,'cabeca':hh,'furo':furo,'src':'data:image/webp;base64,'+base64.b64encode(open(f,'rb').read()).decode()}
 folhas['renan'].update(furo=[473,82,549,181],aj={'pescocoBaixo':-1.54,'pescocoTras':-1.48,'ombroBaixo':6.45,'ombroTras':5.15})
 # personagem que entrou depois: aparece como botão, mas não muda a referência
-folhas['estagiario']={'nome':'Estagiário','cabeca':18,'furo':[437,66,511,158,540,115],'aj':{'pescocoBaixo':-1.54,'pescocoTras':-1.48,'ombroBaixo':6.45,'ombroTras':5.15},'src':'data:image/webp;base64,'+base64.b64encode(open('arte/estagiario.webp','rb').read()).decode()}
+folhas['estagiario']={'nome':'Estagiário','cabeca':18,'furo':[437,66,511,158,540,115],'aj':{'pescocoBaixo':-4,'pescocoTras':-0.05,'ombroBaixo':6.45,'ombroTras':5.15},'src':'data:image/webp;base64,'+base64.b64encode(open('arte/estagiario.webp','rb').read()).decode()}
 folhas['zuleide']={'nome':'Zuleide','cabeca':18.5,'furo':[436,62,518,158,480,195],'aj':{'pescocoBaixo':-1.54,'pescocoTras':-1.48,'ombroBaixo':6,'ombroTras':7},'src':'data:image/webp;base64,'+base64.b64encode(open('arte/zuleide.webp','rb').read()).decode()}
 med=lambda l:[round(sorted(c)[len(c)//2],3) for c in zip(*l)]
 ref={'razao':med(razoes),'angulo':med(angulos)}
