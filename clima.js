@@ -61,9 +61,9 @@ function triVigia(){
 /* só no dono: dois bipes curtos quando alguém chega, sem repetir toda hora */
 function triAlarme(){
   const p=!!triPerto();
-  if(p&&!TRI.perto&&TRI.descanso<=0){TRI.bipes=20;TRI.descanso=dsCirc()?300:170}
+  if(p&&!TRI.perto&&TRI.descanso<=0){TRI.bipes=27;TRI.descanso=dsCirc()?300:170}
   TRI.perto=p;if(TRI.descanso>0)TRI.descanso--;
-  if(TRI.bipes>0&&(TRI.bipes--)%10==0)snd(520,.08,.11,'square');
+  if(TRI.bipes>0&&(TRI.bipes--)%26==1)duSom('alarme_triturador');
 }
 /* luz vermelha e faíscas em cima de tudo, na posição do triturador */
 function triLuz(){
@@ -86,7 +86,7 @@ function climaPasso(){
   /* a voz espera o "TRITURADO!" acabar (uma fala cortaria a outra) e a sirene vem depois dela */
   const t=V.heT=(V.heT??-1)+1;
   if(t==75)duSom('voz_hora_extra');
-  if(t>=160&&t<280&&(t-160)%30==0)snd(760,.45,.16,'sawtooth');
+  if(t==155)duSom('sirene_hora');
 }
 let heDe=null,heDesde=0;
 function climaLuzes(){
