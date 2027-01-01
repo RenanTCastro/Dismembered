@@ -42,6 +42,7 @@ folhas['estagiario']={'nome':'Estagiário','cabeca':18,'furo':[437,66,511,158,54
 folhas['zuleide']={'nome':'Zuleide','cabeca':18.5,'furo':[436,62,518,158,480,195],'aj':{'quadril':1.52,'tronco':1.08,'maos':1.12,'pescocoBaixo':-3.29,'pescocoTras':1.55,'ombroBaixo':6,'ombroTras':7,'quadrilX':-0.72,'quadrilY':-1.97},'src':'data:image/webp;base64,'+base64.b64encode(open('arte/zuleide.webp','rb').read()).decode()}
 folhas['tonhao']={'nome':'Tonhão','cabeca':20,'furo':[464, 82, 546, 180, 500, 218],'aj':{'pescocoBaixo':-4,'pescocoTras':-1.43,'ombroBaixo':7,'ombroTras':6,'troncoX':0.36,'troncoY':1.25},'src':'data:image/webp;base64,'+base64.b64encode(open('arte/tonhao.webp','rb').read()).decode()}
 folhas['pipoca']={'nome':'Pipoca','cabeca':19,'furo':[454, 70, 526, 171, 495, 208],'aj':{'pescocoBaixo':-3.33,'pescocoTras':-0.94,'ombroBaixo':6.45,'ombroTras':5.15},'src':'data:image/webp;base64,'+base64.b64encode(open('arte/pipoca.webp','rb').read()).decode()}
+folhas['rei']={'nome':'Rei Papelão','cabeca':19.5,'furo':[452,74,534,180,590,150],'aj':{'pescocoBaixo':-2.4,'pescocoTras':-1,'ombroBaixo':7,'ombroTras':6},'src':'data:image/webp;base64,'+base64.b64encode(open('arte/rei.webp','rb').read()).decode()}
 med=lambda l:[round(sorted(c)[len(c)//2],3) for c in zip(*l)]
 ref={'razao':med(razoes),'angulo':med(angulos)}
 for i in range(15):

@@ -18,7 +18,8 @@ const CHARS=[
   {name:'ESTAGIÁRIO',set:'estagiario',nome:'Estagiário',neck:[-4,-.05],shoulder:[6.45,5.15]},
   {name:'ZULEIDE',set:'zuleide',nome:'Zuleide',neck:[-3.29,1.55],shoulder:[6,7]},
   {name:'TONHÃO',set:'tonhao',nome:'Tonhão',neck:[-4,-1.43],shoulder:[7,6]},
-  {name:'PIPOCA',set:'pipoca',nome:'Pipoca',neck:[-3.33,-.94],shoulder:[6.45,5.15]}];
+  {name:'PIPOCA',set:'pipoca',nome:'Pipoca',neck:[-3.33,-.94],shoulder:[6.45,5.15]},
+  {name:'REI DE PAPELÃO',set:'rei',nome:'Rei Papelão',neck:[-2.4,-1],shoulder:[7,6]}];
 const TAGS=['#ffd479','#8fc3ff'],duPick=[0,1]; /* [você, inimigo] */
 const look=i=>({...CHARS[duPick[i]],tag:TAGS[i]});
 const KEYS=[{KeyA:'left',KeyD:'right',Space:'jump',KeyS:'duck',KeyF:'hit',KeyG:'block',KeyE:'toss',ShiftLeft:'dash'},
