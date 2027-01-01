@@ -1,0 +1,47 @@
+# gera ferramentas/montador.html (um arquivo só) com as poses copiadas do jogo e as folhas do elenco
+import base64,json,re,math,os
+from PIL import Image
+os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..')
+duelo=open('duelo.js').read()
+def trecho(ini,fim):
+    a=duelo.index(ini);return duelo[a:duelo.index(fim,a)]
+jogo=re.search(r'const SWING=\d+,HIT_AT=\d+;',duelo).group(0)+'\n'+trecho('const COMBO=','const duTop=')
+def boxes(im):
+    W,H=im.size;px=im.load()
+    ink=[[px[x,y][3]>128 and sum(px[x,y][:3])<720 for x in range(W)] for y in range(H)]
+    seen=[[False]*W for _ in range(H)];out=[]
+    for y in range(H):
+        for x in range(W):
+            if ink[y][x] and not seen[y][x]:
+                st=[(x,y)];seen[y][x]=True;p=[]
+                while st:
+                    cx,cy=st.pop();p.append((cx,cy))
+                    for dx in(-2,-1,0,1,2):
+                        for dy in(-2,-1,0,1,2):
+                            a,b=cx+dx,cy+dy
+                            if 0<=a<W and 0<=b<H and ink[b][a] and not seen[b][a]:seen[b][a]=True;st.append((a,b))
+                if len(p)>800:
+                    xs=[q[0] for q in p];ys=[q[1] for q in p];out.append((min(xs),min(ys),max(xs)+1,max(ys)+1))
+    assert len(out)==15,len(out)
+    out.sort(key=lambda b:(b[1]+b[3])/2)
+    return [b for r in (out[0:3],out[3:7],out[7:11],out[11:15]) for b in sorted(r)]
+def angulo(im,b):
+    c=im.crop(b);a=c.getchannel('A').load();p=[(x,y) for y in range(c.height) for x in range(c.width) if a[x,y]>128]
+    mx=sum(q[0] for q in p)/len(p);my=sum(q[1] for q in p)/len(p)
+    xx=sum((q[0]-mx)**2 for q in p);yy=sum((q[1]-my)**2 for q in p);xy=sum((q[0]-mx)*(q[1]-my) for q in p)
+    return -math.degrees(math.atan2(2*xy,yy-xx)/2)
+ELENCO=[('renan','Renan',17,None),('diogo','Diogo',16,None),('vinicius','Vinicius',18.5,None),('luan','Luan',17,None),('mala','Mala',17.5,None),('joao','João',17,[471,80,552,182]),('geovane','Geovane',17.5,[449,83,526,180])]
+folhas={};razoes=[];angulos=[]
+for k,nome,hh,furo in ELENCO:
+    f=f'arte/{k}.webp';im=Image.open(f).convert('RGBA');B=boxes(im)
+    razoes.append([(b[2]-b[0])/(b[3]-b[1]) for b in B]);angulos.append([angulo(im,b) for b in B])
+    folhas[k]={'nome':nome,'cabeca':hh,'furo':furo,'src':'data:image/webp;base64,'+base64.b64encode(open(f,'rb').read()).decode()}
+med=lambda l:[round(sorted(c)[len(c)//2],3) for c in zip(*l)]
+ref={'razao':med(razoes),'angulo':med(angulos)}
+for i in range(15):
+    r=[x[i]/ref['razao'][i]-1 for x in razoes];a=[x[i]-ref['angulo'][i] for x in angulos]
+    print(i+1,ref['razao'][i],'desvio máx formato %.0f%%'%(100*max(map(abs,r))),'ângulo %.0f°'%max(map(abs,a)))
+h=open('ferramentas/montador.modelo.html').read()
+h=h.replace('/*FOLHAS*/null',json.dumps(folhas)).replace('/*REF*/null',json.dumps(ref)).replace('/*JOGO*/',jogo)
+open('ferramentas/montador.html','w').write(h)
+print(os.path.getsize('ferramentas/montador.html'))
