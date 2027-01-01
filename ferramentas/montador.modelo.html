@@ -191,7 +191,7 @@ const ajA={...PADRAO};
 function remonta(){if(!estado.B)return;estado.pecas=monta(estado.img,estado.B,ajA);
   $('saida').value=JSON.stringify({personagem:estado.nome,...ajA});}
 /* tapa o buraco do ombro que algumas folhas trazem desenhado */
-function tapa(x,furo){if(!furo)return;x.fillStyle='rgb('+x.getImageData(582,200,1,1).data.slice(0,3).join(',')+')';x.beginPath();x.ellipse((furo[0]+furo[2])/2,(furo[1]+furo[3])/2,(furo[2]-furo[0])/2,(furo[3]-furo[1])/2,0,0,7);x.fill()}
+function tapa(x,furo){if(!furo)return;x.fillStyle='rgb('+x.getImageData(furo[4]||582,furo[5]||200,1,1).data.slice(0,3).join(',')+')';x.beginPath();x.ellipse((furo[0]+furo[2])/2,(furo[1]+furo[3])/2,(furo[2]-furo[0])/2,(furo[3]-furo[1])/2,0,0,7);x.fill()}
 function carrega(src,nome,furo){
   const im=new Image();
   im.onload=()=>{
