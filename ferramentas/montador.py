@@ -36,6 +36,9 @@ for k,nome,hh,furo in ELENCO:
     f=f'arte/{k}.webp';im=Image.open(f).convert('RGBA');B=boxes(im)
     razoes.append([(b[2]-b[0])/(b[3]-b[1]) for b in B]);angulos.append([angulo(im,b) for b in B])
     folhas[k]={'nome':nome,'cabeca':hh,'furo':furo,'src':'data:image/webp;base64,'+base64.b64encode(open(f,'rb').read()).decode()}
+# folha em teste: aparece como botão, mas não entra na referência
+f='arte/renan_novo.webp'
+folhas['renan_novo']={'nome':'Renan novo (teste)','cabeca':17,'furo':[473,82,549,181],'aj':{'pescocoBaixo':1,'pescocoTras':-.4},'src':'data:image/webp;base64,'+base64.b64encode(open(f,'rb').read()).decode()}
 med=lambda l:[round(sorted(c)[len(c)//2],3) for c in zip(*l)]
 ref={'razao':med(razoes),'angulo':med(angulos)}
 for i in range(15):

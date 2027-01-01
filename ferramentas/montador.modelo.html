@@ -10,6 +10,7 @@ button.on{background:#c9892b;color:#15181a;border-color:#ffd479}
 .linha{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .cx{background:#20262a;border:1px solid #394246;border-radius:10px;padding:12px}
 canvas{max-width:100%;display:block;border-radius:8px}
+#boneco{cursor:grab}
 .duas{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
 .aj{display:grid;grid-template-columns:150px 1fr 52px;gap:4px 10px;align-items:center;min-width:280px;flex:1}
 input[type=range]{width:100%}
@@ -32,7 +33,7 @@ textarea{width:100%;box-sizing:border-box;background:#101314;color:#e8ddc4;borde
 <div class="linha" id="poses"></div>
 <div class="linha"><button id="juntas">Mostrar juntas</button><button id="separa">Separar peças</button><button id="pausa">Pausar</button><button id="vira">Virar</button></div>
 <div class="duas">
-  <div class="cx"><div>Ampliado</div><canvas id="boneco" width="460" height="560"></canvas></div>
+  <div class="cx"><div>Ampliado: <b>arraste</b> cabeça, braço, tronco, quadril ou perna</div><canvas id="boneco" width="460" height="560"></canvas></div>
   <div class="cx"><div>Renan (para comparar)</div><canvas id="ref" width="460" height="560"></canvas></div>
   <div class="cx"><div>No tamanho do jogo</div><canvas id="mini" width="200" height="220"></canvas></div>
 </div>
@@ -128,12 +129,15 @@ function anima(a){
   a.c.face=face;a.vx=a.vy=0;a.air=a.duck=a.block=false;a.dash=a.stun=0;POSES[pose](a);a.anim++;if(a.swing>0)a.swing--;
   duPose(a);
 }
+/* onde a peça é desenhada: a junta mais o que foi arrastado */
+const GRUPO={torso:'tronco',pelvis:'quadril',thighF:'pernas',thighB:'pernas',shinF:'pernas',shinB:'pernas'};
+function base(a,q,aj){const g=GRUPO[q.nome];return[q.a.x+(g?aj[g+'X']*a.c.face:0),q.a.y+(g?aj[g+'Y']:0)]}
 function desenha(cv,a,pecas,esc,nitido){
   const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.fillStyle='#4a5551';x.fillRect(0,0,cv.width,cv.height);
   const chao=cv.height-40*esc/7-6;x.fillStyle='#262b2e';x.fillRect(0,chao,cv.width,cv.height);
   x.setTransform(esc,0,0,esc,cv.width/2,chao);x.imageSmoothingEnabled=false;
-  const lista=Object.values(a.c.parts).sort((p,q)=>p.z-q.z);
-  lista.forEach((q,n)=>{const im=pecas[q.nome];let ax=q.a.x,ay=q.a.y;if(separa){ax+=(n-5)*3.2;ay+=(ay+40)*.25}
+  const lista=Object.values(a.c.parts).sort((p,q)=>p.z-q.z),aj=a===A?ajA:PADRAO;
+  lista.forEach((q,n)=>{const im=pecas[q.nome];let[ax,ay]=base(a,q,aj);if(separa){ax+=(n-5)*3.2;ay+=(ay+40)*.25}
     x.save();x.translate(nitido?ax:Math.round(ax),nitido?ay:Math.round(ay));x.rotate(Math.atan2(q.b.y-q.a.y,q.b.x-q.a.x)+(q.up?Math.PI/2:-Math.PI/2));x.scale(a.c.face,1);
     x.drawImage(im.cv,-im.w/2,-(q.up?q.len+im.pad:im.pad),im.w,im.h);x.restore()});
   if(juntas&&nitido){x.lineWidth=.35;for(const q of lista){x.strokeStyle='#5ff';x.beginPath();x.moveTo(q.a.x,q.a.y);x.lineTo(q.b.x,q.b.y);x.stroke();for(const p of[q.a,q.b]){x.fillStyle='#ff4';x.beginPath();x.arc(p.x,p.y,.7,0,7);x.fill()}}}
@@ -176,9 +180,10 @@ TRONCO: perfil puro (não 3/4), em pé e reto. Gola redonda, baixa e pequena, no
 Mesma escala entre todas as peças. Sem texto, sem sombra no chão, sem armas.
 Use a imagem anexa (folha do Renan) como molde de tamanhos e posições: só troque a aparência.`;
 /* ---------- tela ---------- */
-const PADRAO={cabeca:17,tronco:1,troncoLargura:1,bracos:1,pernas:1,maos:1,pes:1,pescocoBaixo:.6,pescocoTras:.9,ombroBaixo:8,ombroTras:4.2};
+const PADRAO={cabeca:17,tronco:1,troncoLargura:1,bracos:1,pernas:1,maos:1,pes:1,pescocoBaixo:.6,pescocoTras:.9,ombroBaixo:8,ombroTras:4.2,troncoX:0,troncoY:0,quadrilX:0,quadrilY:0,pernasX:0,pernasY:0};
 const CTL=[['cabeca','Altura da cabeça',12,24,.5],['pescocoBaixo','Pescoço: descer',-4,6,.1],['pescocoTras','Pescoço: para trás',-5,6,.1],['ombroBaixo','Ombro: descer',2,16,.2],['ombroTras','Ombro: para trás',-3,10,.2],
-  ['tronco','Tamanho do tronco',.7,1.4,.02],['troncoLargura','Largura do tronco',.7,1.8,.05],['bracos','Tamanho dos braços',.7,1.4,.02],['pernas','Tamanho das pernas',.7,1.3,.02],['maos','Tamanho das mãos',.6,1.6,.05],['pes','Tamanho dos pés',.6,1.6,.05]];
+  ['tronco','Tamanho do tronco',.7,1.4,.02],['troncoLargura','Largura do tronco',.7,1.8,.05],['bracos','Tamanho dos braços',.7,1.4,.02],['pernas','Tamanho das pernas',.7,1.3,.02],['maos','Tamanho das mãos',.6,1.6,.05],['pes','Tamanho dos pés',.6,1.6,.05],
+  ['troncoX','Tronco: para a frente',-8,8,.1],['troncoY','Tronco: descer',-8,8,.1],['quadrilX','Quadril: para a frente',-8,8,.1],['quadrilY','Quadril: descer',-8,8,.1],['pernasX','Pernas: para a frente',-8,8,.1],['pernasY','Pernas: descer',-8,8,.1]];
 const estado={nome:'',img:null,B:null,pecas:null},refe={pecas:null};
 const A=lutador(),R=lutador();
 AJUSTE={...PADRAO};
@@ -198,10 +203,29 @@ function carrega(src,nome,furo){
       $('veredito').innerHTML='<span class="ruim">É o desenho:</span> o número de peças está errado.';$('diag').innerHTML='';$('prompt').value=PEDIDO;return}
     $('aviso').textContent=opaco?'A folha veio com fundo branco; tirei aqui, mas peça para gerar com fundo transparente.':'';
     if(furo){x.fillStyle='rgb('+x.getImageData(582,200,1,1).data.slice(0,3).join(',')+')';x.beginPath();x.ellipse((furo[0]+furo[2])/2,(furo[1]+furo[3])/2,(furo[2]-furo[0])/2,(furo[3]-furo[1])/2,0,0,7);x.fill()}
-    estado.nome=nome;estado.img=c;estado.B=B;Object.assign(ajA,PADRAO,{cabeca:FOLHAS[nome]?FOLHAS[nome].cabeca:17});pintaAjustes();remonta();diagnostica();
+    estado.nome=nome;estado.img=c;estado.B=B;Object.assign(ajA,padraoDe(nome));pintaAjustes();remonta();diagnostica();
   };
   im.src=src;
 }
+function padraoDe(n){const f=FOLHAS[n];return{...PADRAO,cabeca:f?f.cabeca:17,...(f&&f.aj)}}
+/* ---------- arrastar as peças no boneco ---------- */
+const ESC=5.6,cvB=$('boneco');let pega=null;
+function noCanvas(e){const r=cvB.getBoundingClientRect();return[(e.clientX-r.left)*cvB.width/r.width,(e.clientY-r.top)*cvB.height/r.height]}
+function pecaEm(e){if(!estado.pecas)return null;
+  const[cx,cy]=noCanvas(e),wx=(cx-cvB.width/2)/ESC,wy=(cy-(cvB.height-40*ESC/7-6))/ESC,lista=Object.values(A.c.parts).sort((p,q)=>q.z-p.z);
+  for(const folga of[0,1.5])for(const q of lista){const im=estado.pecas[q.nome],[ax,ay]=base(A,q,ajA);
+    const m=new DOMMatrix().translate(ax,ay).rotate((Math.atan2(q.b.y-q.a.y,q.b.x-q.a.x)+(q.up?Math.PI/2:-Math.PI/2))*180/Math.PI).scale(A.c.face,1).inverse(),d=im.cv.getContext('2d');
+    for(const[ox,oy]of[[0,0],[folga,0],[-folga,0],[0,folga],[0,-folga]]){const p=m.transformPoint(new DOMPoint(wx+ox,wy+oy)),u=(p.x+im.w/2)*K|0,v=(p.y+(q.up?q.len+im.pad:im.pad))*K|0;
+      if(u>=0&&v>=0&&u<im.cv.width&&v<im.cv.height&&d.getImageData(u,v,1,1).data[3]>128)return q.nome}}
+  return null}
+/* quais números cada peça mexe: [horizontal, vertical, sinal do horizontal] */
+const MOVE=n=>n=='head'?['pescocoTras','pescocoBaixo',-1]:/arm/.test(n)?['ombroTras','ombroBaixo',-1]:[GRUPO[n]+'X',GRUPO[n]+'Y',1];
+cvB.addEventListener('pointerdown',e=>{const n=pecaEm(e);if(!n)return;const[h,v,s]=MOVE(n);pega={h,v,s,p:noCanvas(e),h0:ajA[h],v0:ajA[v]};cvB.setPointerCapture(e.pointerId);cvB.style.cursor='grabbing'});
+cvB.addEventListener('pointermove',e=>{if(!pega)return;const[x,y]=noCanvas(e),lim=(k,val)=>{const c=CTL.find(c=>c[0]==k);return+Math.min(c[3],Math.max(c[2],val)).toFixed(2)};
+  ajA[pega.h]=lim(pega.h,pega.h0+pega.s*A.c.face*(x-pega.p[0])/ESC);ajA[pega.v]=lim(pega.v,pega.v0+(y-pega.p[1])/ESC);pintaAjustes();$('saida').value=JSON.stringify({personagem:estado.nome,...ajA})});
+for(const t of['pointerup','pointercancel'])cvB.addEventListener(t,()=>{pega=null;cvB.style.cursor=''});
+/* no celular: só prende a rolagem quando o dedo começa em cima de uma peça */
+cvB.addEventListener('touchstart',e=>{if(pecaEm(e.touches[0]))e.preventDefault()},{passive:false});
 function pintaAjustes(){for(const[k]of CTL){$('r_'+k).value=ajA[k];$('v_'+k).textContent=(+ajA[k]).toFixed(2)}}
 for(const[k,rot,a,b,p]of CTL){const l=document.createElement('label');l.textContent=rot;const r=document.createElement('input');r.type='range';r.id='r_'+k;r.min=a;r.max=b;r.step=p;r.value=PADRAO[k];const v=document.createElement('span');v.id='v_'+k;
   r.oninput=()=>{ajA[k]=+r.value;v.textContent=(+r.value).toFixed(2);remonta()};$('ajustes').append(l,r,v)}
@@ -212,13 +236,13 @@ $('juntas').onclick=e=>{juntas=!juntas;e.target.classList.toggle('on',juntas)};
 $('separa').onclick=e=>{separa=!separa;e.target.classList.toggle('on',separa)};
 $('pausa').onclick=e=>{parado=!parado;e.target.classList.toggle('on',parado)};
 $('vira').onclick=()=>face*=-1;
-$('zera').onclick=()=>{Object.assign(ajA,PADRAO,{cabeca:FOLHAS[estado.nome]?FOLHAS[estado.nome].cabeca:17});pintaAjustes();remonta()};
+$('zera').onclick=()=>{Object.assign(ajA,padraoDe(estado.nome));pintaAjustes();remonta()};
 $('copia').onclick=e=>{$('prompt').select();navigator.clipboard?.writeText($('prompt').value).catch(()=>document.execCommand('copy'));e.target.textContent='Copiado'};
 {const im=new Image();im.onload=()=>{const c=mk(im.width,im.height);c.getContext('2d').drawImage(im,0,0);refe.pecas=monta(c,ordena(acha(c)),PADRAO)};im.src=FOLHAS.renan.src}
 let antes=0;
 (function passo(t){requestAnimationFrame(passo);if(t-antes<16)return;antes=t;
   if(!parado){frame++;AJUSTE=ajA;anima(A);AJUSTE=PADRAO;anima(R)}
-  if(estado.pecas){desenha($('boneco'),A,estado.pecas,5.6,true);desenha($('mini'),A,estado.pecas,2.25,false)}
+  if(estado.pecas){desenha($('boneco'),A,estado.pecas,ESC,true);desenha($('mini'),A,estado.pecas,2.25,false)}
   if(refe.pecas)desenha($('ref'),R,refe.pecas,5.6,true);
 })(0);
 carrega(FOLHAS.renan.src,'renan');
