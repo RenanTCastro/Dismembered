@@ -167,7 +167,7 @@ function salaMonta(tipo){
       b.onclick=()=>{salaRival=n;marca()};return{b,fundo,ok}});
   }
   const grande=poe('canvas',[779,213,815,352],'border:4px solid #8d8064;border-radius:14px');grande.width=1440;grande.height=622;
-  const mapas=[['abate','Prensa Central',779],['ponte','Ponte Rolante',916],['elevador','Elevador de Sucata',1053],['anel','Anel de Sucata',1190],['cruz','Cruzamento',1327],['ralos','Ralos de Arrasto',1464]].map(([m,nome,x])=>{
+  const mapas=[['abate','Prensa Central',848],['ponte','Ponte Rolante',985],['elevador','Elevador de Sucata',1122],['anel','Anel de Sucata',1259],['cruz','Cruzamento',1396]].map(([m,nome,x])=>{
     const b=poe('button',[x,582,129,180]);b.setAttribute('aria-label',nome);
     const fundo=poe('div',[0,0,129,180],'background:center/100% 100%','',b);
     const mini=poe('canvas',[8,8,113,122],'border-radius:8px','',b);mini.width=226;mini.height=244;

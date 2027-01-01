@@ -4,9 +4,9 @@
    (pegar, bater, jogar, recolocar) e o triturador no meio do chão destrói para sempre.
    O modo vale nos mapas 'abate' (poço no chão), 'ponte' (triturador pendurado numa ponte rolante)
    e 'elevador' (o piso do meio sobe e abre o poço); o resto do jogo não muda. */
-const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz'||duMap=='ralos';
+const dsOn=()=>duMap=='abate'||duMap=='ponte'||duMap=='elevador'||duMap=='anel'||duMap=='cruz';
 const dsPonte=()=>duMap=='ponte';
-const dsRampa=()=>duMap=='ponte'||duMap=='ralos'; /* chão de altura variável */
+const dsRampa=()=>duMap=='ponte'; /* chão de altura variável */
 const dsElev=()=>duMap=='elevador';
 /* Prensa Central (a chave do mapa continua 'abate'): o triturador fica no meio, rente ao piso */
 const dsPrensa=()=>duMap=='abate';
@@ -23,7 +23,7 @@ const DS_PLATS=[dsPlat(-70,550,205,false),dsPlat(37,165,150,true),dsPlat(315,443
 /* ponte rolante, simétrica: recuo alto nas pontas, rampas e o piso central onde a máquina desce.
    É um chão só, de altura variável (terreno), para ninguém atravessar a emenda num dash */
 const DS_PERFIL=[[-70,162],[31,162],[133,205],[347,205],[449,162],[550,162]];
-const dsPerfil=()=>duMap=='ralos'?RL_PERFIL:DS_PERFIL;
+const dsPerfil=()=>DS_PERFIL;
 function dsChao(x){
   const P=dsPerfil();
   for(let i=1;i<P.length;i++){const [x1,y1]=P[i],[x0,y0]=P[i-1];if(x<=x1)return y0+(y1-y0)*clamp((x-x0)/(x1-x0),0,1)}
@@ -65,7 +65,7 @@ ARMS.membro={name:'Membro',cd:20};
 /* troca o chão conforme o mapa escolhido */
 function dsPlats(){
   const ponte=dsPonte();
-  PLATS.splice(0,PLATS.length,...(dsCirc()?CI_PLATS[duMap]:dsRalo()?RL_PLATS:ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
+  PLATS.splice(0,PLATS.length,...(dsCirc()?CI_PLATS[duMap]:ponte?DS_PONTE:dsElev()?DS_ELEV:dsOn()?DS_PLATS:DS_ARENA));
   DS_POCO.x0=DS_POCO.x1=-999; /* nenhum mapa tem poço aberto (o do elevador abre em dsElPoe) */
   if(dsElev())dsElPoe(205);
   DS_ALAV.length=0;
@@ -88,7 +88,7 @@ function dsPrStep(){
   if(p.f=='baixo'){shake=Math.max(shake,9);duSom('granada')}
 }
 /* boca que dá para mirar agora: o poço, ou a máquina enquanto está embaixo */
-const dsBoca=(a,T)=>dsRalo()?rlBoca(a,T):dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):dsPrensa()?{x:240,y:DS_POCO.y,min:130}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
+const dsBoca=(a,T)=>dsCirc()?null:dsElev()?(DS_POCO.x0>0?{x:240,y:DS_POCO.y+45,min:175}:null):dsPrensa()?{x:240,y:DS_POCO.y,min:130}:V.pr.f=='desce'||V.pr.f=='baixo'?{x:V.pr.x,y:196,min:150}:null;
 
 /* ----- desmontado: não foge e pode ser agarrado ----- */
 const DS_SOLTA=6; /* apertos para se soltar */
@@ -204,7 +204,6 @@ function dsTritura(a){
     duLose(a,m,0);if(V.gibs.length>antes)V.gibs.pop(); /* esse não volta */
     let lado;
     if(dsCirc()){const x=ciPonto(V.cir.d)[0];lado=a.x<x?-1:1;a.x=clamp(x+lado*36,DS_X0+10,DS_X1-10);a.y=Math.min(a.y,DS_POCO.y-4)} /* joga para longe da serra */
-    else if(dsRalo()){const r=RL_X[a.x<240?0:1];lado=r<240?1:-1;a.x=r+lado*(RL_MEIA+14);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o meio */
     else if(dsPonte()){lado=a.x<V.pr.x?-1:1;a.x=V.pr.x+lado*(PR_MEIA+8);a.y=Math.min(a.y,dsChao(a.x)-4)} /* cospe para o lado livre */
     else if(dsPrensa()){lado=a.x<240?-1:1;a.x=240+lado*(PN_MEIA+14);a.y=Math.min(a.y,DS_POCO.y-PN_ALT-4)}
     else{lado=a.x<240?-1:1;a.y=DS_POCO.y-4;
@@ -231,7 +230,6 @@ function dsStep(){
   if(dsElev())dsElStep();
   if(dsCirc())ciStep();
   if(dsPrensa())pnStep();
-  if(dsRalo())rlStep();
   for(const a of V.f){
     if(a.out||a.down)continue;
     if(a.carga&&!bracos(a))dsSoltaCarga(a);
@@ -287,7 +285,6 @@ function dsThink(a){
   if(a.preso){vazio.hit=frame%16<2;return vazio}
   if(dsCirc())return ciThink(a);
   if(dsPrensa())return pnThink(a);
-  if(dsRalo())return rlThink(a);
   if(dsPonte()||dsElev()&&DS_POCO.x0<0)return dsThinkPonte(a); /* sem poço aberto, luta normal */
   let k=vazio,alvo=null;
   const longe=Math.abs(o.x-a.x)>70||o.out;
@@ -528,7 +525,6 @@ function pnDesenha(){
 function dsStage(){
   if(dsCirc()){ciStage();return}
   if(dsPonte()){dsPonteStage();return}
-  if(dsRalo()){rlStage();return}
   if(dsElev()){dsElevStage();return}
   dsPiso(-85,565,0);
   dsViga(DS_X0,DS_X1,DS_VIGA);
