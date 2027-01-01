@@ -546,10 +546,9 @@ function dsSilhueta(a,cx,topo,espelho){
   for(const k of ['armB','legB','tronco','legF','armF']){if(k!='tronco'&&a.lost[k])continue;const p=SILART[k];if(p.img.complete)g.drawImage(p.img,p.x,p.y,p.w,p.h)}
   g.restore();
 }
-/* dicas na tela e a barra de recolocar */
+/* marcas dos membros soltos e o pedido para quem está preso */
 function dsHud(){
   g.textAlign='center';g.font='bold 7px monospace';
-  if(OPCOES.dicas&&!tutAtivo()){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(70,52,340,11);g.fillStyle='#e8ddc4';g.fillText('Passe por cima: o seu volta, o dele vai pra mão  •  E: jogar e agarrar',240,60)}
   /* marca cada membro solto, na cor do dono, com a tecla que vale para quem está perto */
   for(const G of V.gibs){const m=G.pts[1],[x,y]=arScreen(m.x,m.y-13),b=Math.sin(frame*.12)*1.5;
     g.fillStyle=TAGS[G.who];g.beginPath();g.moveTo(x-4,y-5+b);g.lineTo(x+4,y-5+b);g.lineTo(x,y+b);g.fill();

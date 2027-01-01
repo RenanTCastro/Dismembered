@@ -1,6 +1,6 @@
 "use strict";
 /* ----- opções (ficam neste navegador) e tutorial jogável: arrancar, jogar, agarrar e recuperar ----- */
-const OPCOES={tremor:true,dicas:true};
+const OPCOES={tremor:true};
 try{Object.assign(OPCOES,JSON.parse(localStorage.getItem('dismembered.opcoes'))||{})}catch(e){}
 function poeOpcao(k,v){OPCOES[k]=v;try{localStorage.setItem('dismembered.opcoes',JSON.stringify(OPCOES))}catch(e){}}
 

@@ -90,8 +90,7 @@ function salaMonta(tipo){
     const chave=(nome,y,le,troca)=>{poe('div',[480,y,400,70],'font-size:30px;line-height:70px',nome);
       const b=escuro('',[920,y,280,70],28,()=>{troca();pinta()}),pinta=()=>{b.textContent=le()};b.setAttribute('aria-label',nome);pinta()};
     chave('Tremor da tela',300,()=>OPCOES.tremor?'Ligado':'Desligado',()=>poeOpcao('tremor',!OPCOES.tremor));
-    chave('Dicas na tela',390,()=>OPCOES.dicas?'Ligadas':'Desligadas',()=>poeOpcao('dicas',!OPCOES.dicas));
-    chave('Tela cheia',480,()=>document.fullscreenElement?'Sair':'Entrar',()=>DU('dcheia').click());
+    chave('Tela cheia',390,()=>document.fullscreenElement?'Sair':'Entrar',()=>DU('dcheia').click());
     escuro('Controles',[636,600,400,76],32,()=>salaAbre('controles'));
     return el;
   }
